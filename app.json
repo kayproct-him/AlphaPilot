@@ -31,8 +31,7 @@
       "expo-dev-client",
       "@react-native-google-signin/google-signin",
       "expo-web-browser",
-      "expo-secure-store",
-      "@react-native-async-storage/async-storage"
+      "expo-secure-store"
     ],
     "extra": {
       "eas": {

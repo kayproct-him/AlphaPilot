@@ -2,11 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { GoogleSignin, GoogleSigninButton, statusCodes } from '@react-native-google-signin/google-signin';
 import * as SecureStore from 'expo-secure-store';
-import { createOrUpdateUser, getUserData, cacheUserData, getCachedUserData, clearCachedUserData } from './userService';
 
 export default function GoogleSignIn() {
   const [userInfo, setUserInfo] = useState(null);
-  const [firestoreUser, setFirestoreUser] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
@@ -16,23 +14,7 @@ export default function GoogleSignIn() {
       offlineAccess: true, // if you want to access Google API on behalf of the user FROM YOUR SERVER
       hostedDomain: '', // specifies a hosted domain restriction
       forceCodeForRefreshToken: true, // [Android] related to `serverAuthCode`, read the docs link below *.
-      roleInfo: {
-    fontSize: 16,
-    marginBottom: 8,
-    color: '#4285F4',
-    fontWeight: 'bold',
-  },
-  statusInfo: {
-    fontSize: 14,
-    marginBottom: 8,
-    color: '#34A853',
-  },
-  dateInfo: {
-    fontSize: 12,
-    marginBottom: 16,
-    color: '#666',
-  },
-});
+    });
 
     // Check if user is already signed in
     checkIfSignedIn();
@@ -41,10 +23,8 @@ export default function GoogleSignIn() {
   const checkIfSignedIn = async () => {
     try {
       const isSignedIn = await GoogleSignin.isSignedIn();
-      console.log('isSignedIn result:', isSignedIn);
       if (isSignedIn) {
         const user = await GoogleSignin.getCurrentUser();
-        console.log('getCurrentUser result:', JSON.stringify(user, null, 2));
         setUserInfo(user);
       }
     } catch (error) {
@@ -69,39 +49,16 @@ export default function GoogleSignIn() {
       await GoogleSignin.hasPlayServices();
       const user = await GoogleSignin.signIn();
       
-      // Store user info securely (existing functionality)
+      // Store user info securely
       await SecureStore.setItemAsync('userToken', user.idToken || '');
       await SecureStore.setItemAsync('userInfo', JSON.stringify(user));
       
       setUserInfo(user);
       
-      // NEW: Create/update user in Firestore
-      try {
-        const firestoreUserData = await createOrUpdateUser(user);
-        setFirestoreUser(firestoreUserData);
-        
-        // Cache the Firestore user data locally
-        await cacheUserData(firestoreUserData);
-        
-        Alert.alert(
-          'Success!', 
-          `Welcome ${user.data?.user?.name || user.user?.name || 'User'}!\nRole: ${firestoreUserData.role}\nEmail: ${user.data?.user?.email || user.user?.email || 'No email'}`
-        );
-        
-        console.log('User signed in and saved to Firestore:', {
-          email: firestoreUserData.email,
-          role: firestoreUserData.role,
-          id: firestoreUserData.id
-        });
-        
-      } catch (firestoreError) {
-        console.error('Firestore error (sign-in still successful):', firestoreError);
-        Alert.alert(
-          'Signed In', 
-          `Welcome ${user.data?.user?.name || user.user?.name || 'User'}!\nNote: Profile data couldn't be saved to database.`
-        );
-      }
-      
+      Alert.alert(
+        'Success!', 
+        `Welcome ${user.data?.user?.name || user.user?.name || 'User'}!\nEmail: ${user.data?.user?.email || user.user?.email || 'No email'}`
+      );
     } catch (error) {
       setIsLoading(false);
       
@@ -126,10 +83,6 @@ export default function GoogleSignIn() {
       // Clear stored user data
       await SecureStore.deleteItemAsync('userToken');
       await SecureStore.deleteItemAsync('userInfo');
-      
-      // Clear Firestore user data from state and cache
-      setFirestoreUser(null);
-      await clearCachedUserData();
       
       setUserInfo(null);
       Alert.alert('Success', 'You have been signed out');
@@ -169,18 +122,6 @@ export default function GoogleSignIn() {
           <Text style={styles.welcomeText}>Welcome!</Text>
           <Text style={styles.userInfo}>Name: {userInfo.data?.user?.name || userInfo.user?.name || 'No name available'}</Text>
           <Text style={styles.userInfo}>Email: {userInfo.data?.user?.email || userInfo.user?.email || 'No email available'}</Text>
-          {firestoreUser && (
-            <>
-              <Text style={styles.roleInfo}>Role: {firestoreUser.role}</Text>
-              <Text style={styles.statusInfo}>Status: {firestoreUser.status}</Text>
-              <Text style={styles.dateInfo}>
-                Member since: {firestoreUser.createdAt ? 
-                  new Date(firestoreUser.createdAt.seconds * 1000).toLocaleDateString() : 
-                  'Today'
-                }
-              </Text>
-            </>
-          )}
           
           <View style={styles.buttonContainer}>
             <TouchableOpacity style={styles.button} onPress={getUserProfile}>
