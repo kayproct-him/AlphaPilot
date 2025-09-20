@@ -29,14 +29,10 @@
     },
     "plugins": [
       "expo-dev-client",
-      [
-        "@react-native-google-signin/google-signin",
-        {
-          "iosUrlScheme": "com.googleusercontent.apps.581483267504-o25cl672691ltcquup1g05mbeuq8qmjj"
-        }
-      ],
+      "@react-native-google-signin/google-signin",
       "expo-web-browser",
-      "expo-secure-store"
+      "expo-secure-store",
+      "@react-native-async-storage/async-storage"
     ],
     "extra": {
       "eas": {
