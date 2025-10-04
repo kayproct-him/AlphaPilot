@@ -17,14 +17,12 @@ class AuthService {
     console.log('AuthService.initialize() called');
     
     try {
-      // Try cache first
       const cached = await this._loadCache();
       if (cached) {
         console.log('Using cached session');
         return cached;
       }
 
-      // Try Supabase with timeout
       const { data, error } = await Promise.race([
         supabase.auth.getSession(),
         new Promise((_, reject) => 
@@ -89,7 +87,6 @@ class AuthService {
       await supabase.auth.signOut();
       await SecureStore.deleteItemAsync(AUTH_STATE_KEY);
       
-      // Clear user data inline (no import needed)
       const keysToDelete = [
         'userProfile',
         'savedAddresses', 
@@ -110,6 +107,47 @@ class AuthService {
     } catch (error) {
       console.error('Sign out error:', error);
       return { success: false };
+    }
+  }
+
+  async getSession() {
+    if (this.currentSession && this._isValid(this.currentSession)) {
+      return {
+        session: this.currentSession,
+        user: this.currentSession.user,
+        role: this._extractRole(this.currentSession.user),
+      };
+    }
+    return await this.initialize();
+  }
+
+  async refreshSession() {
+    console.log('Refreshing session...');
+    try {
+      const { data, error } = await supabase.auth.refreshSession();
+      
+      if (error) throw error;
+      
+      if (data.session) {
+        await this._persistSession(data.session);
+        this._scheduleRefresh(data.session);
+        
+        console.log('Session refreshed successfully');
+        return {
+          success: true,
+          session: data.session,
+          user: data.session.user,
+          role: this._extractRole(data.session.user),
+        };
+      }
+
+      throw new Error('No session from refresh');
+    } catch (error) {
+      console.error('Refresh error:', error);
+      return { 
+        success: false, 
+        error: error.message 
+      };
     }
   }
 
@@ -192,13 +230,14 @@ class AuthService {
     if (timeUntilRefresh > 0) {
       this.refreshTimer = setTimeout(() => {
         console.log('Auto-refresh');
-        supabase.auth.refreshSession();
+        this.refreshSession();
       }, timeUntilRefresh);
     }
   }
 }
 
 console.log('Creating authService instance...');
-export const authService = new AuthService();
+const authService = new AuthService();
 console.log('authService created:', typeof authService);
+
 export default authService;
