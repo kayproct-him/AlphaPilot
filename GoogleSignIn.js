@@ -14,10 +14,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import authService from './src/services/AuthService';
-console.log('🔍 GoogleSignIn - authService type:', typeof authService);
-console.log('🔍 GoogleSignIn - authService keys:', Object.keys(authService));
-console.log('🔍 GoogleSignIn - refreshSession exists?:', typeof authService.refreshSession);
-console.log('🔍 GoogleSignIn - prototype methods:', Object.getOwnPropertyNames(Object.getPrototypeOf(authService)));
 import { supabase } from './supabaseConfig';
 import { useMobileTheme, createMobileStyles } from './src/utils/MobileTheme';
 import { useNetwork } from './src/utils/NetworkContext';
@@ -45,8 +41,7 @@ export default function GoogleSignIn() {
   const configureGoogleSignIn = async () => {
     try {
       const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
-      console.log('Configuring Google Sign-In, webClientId present:', !!webClientId);
-
+      
       if (!webClientId) {
         console.error('EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID is missing');
         Alert.alert('Configuration Error', 'Google Sign-In is not properly configured.');
@@ -86,38 +81,21 @@ export default function GoogleSignIn() {
     setIsLoading(true);
 
     try {
-      // Step 1: Check Play Services
       await GoogleSignin.hasPlayServices();
-      console.log('Play Services available');
-
-      // Step 2: Sign in with Google
+      
       const userInfo = await GoogleSignin.signIn();
-      console.log('Google sign-in response:', {
-        hasData: !!userInfo?.data,
-        hasIdToken: !!userInfo?.data?.idToken,
-        hasUser: !!userInfo?.data?.user,
-      });
-
-      // Extract ID token
       const idToken = userInfo?.data?.idToken || userInfo?.idToken;
       
       if (!idToken) {
-        console.error('No ID token in response:', JSON.stringify(userInfo, null, 2));
         throw new Error('No ID token received from Google. Please try again.');
       }
 
-      console.log('ID token received, authenticating with Supabase...');
-
-      // Step 3: Sign in with Supabase using AuthService
       const authResult = await authService.signInWithGoogle(idToken);
 
       if (!authResult.success) {
         throw new Error(authResult.error || 'Failed to authenticate');
       }
 
-      console.log('Supabase authentication successful');
-
-      // Step 4: Update user role in database
       const { error: updateError } = await supabase
         .from('users')
         .update({ role: userType })
@@ -127,16 +105,11 @@ export default function GoogleSignIn() {
         console.error('Role update error:', updateError);
         Alert.alert('Warning', 'Signed in but could not set role. Please try again.');
       } else {
-        console.log(`Role updated to: ${userType}`);
-        
-        // Step 5: Update JWT metadata
         await supabase.auth.updateUser({
           data: { role: userType }
         });
 
-        // Step 6: Refresh session to get updated JWT
         await authService.refreshSession();
-
         console.log('Sign-in complete');
       }
 
