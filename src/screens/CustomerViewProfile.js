@@ -1,22 +1,19 @@
 // src/screens/CustomerViewProfile.js
-import React, { useState, useMemo } from 'react';
+import React from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
   StatusBar,
-  Image,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { supabase } from '../../supabaseConfig';
-import { useMobileTheme, createMobileStyles } from '../utils/MobileTheme';
+import { createMobileStyles } from '../utils/MobileTheme';
 
 export default function CustomerViewProfile({ onBack, user }) {
   const insets = useSafeAreaInsets();
-  const theme = useMobileTheme();
-  const styles = createStyles(theme, insets);
-
+  const styles = createStyles(insets);
 
   const stats = {
     rides: 127,
@@ -33,7 +30,7 @@ export default function CustomerViewProfile({ onBack, user }) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <StatusBar barStyle="light-content" backgroundColor={theme.colors.background.primary} />
+      <StatusBar barStyle="light-content" backgroundColor="#000000" />
       
       <View style={styles.header}>
         <TouchableOpacity onPress={onBack} style={styles.backButton} activeOpacity={0.7}>
@@ -113,8 +110,9 @@ export default function CustomerViewProfile({ onBack, user }) {
   );
 }
 
-const createStyles = (theme, insets) => createMobileStyles((mobileTheme) => {
+const createStyles = (insets) => createMobileStyles((mobileTheme) => {
   const { mobile } = mobileTheme;
+  const { width } = Dimensions.get('window');
   
   return {
     container: {
@@ -315,7 +313,7 @@ const createStyles = (theme, insets) => createMobileStyles((mobileTheme) => {
       gap: mobile.spacing.sm,
     },
     badgeCard: {
-      width: (mobile.breakpoints.width - mobile.spacing.lg * 2 - mobile.spacing.sm) / 2,
+      width: (width - mobile.spacing.lg * 2 - mobile.spacing.sm) / 2,
       backgroundColor: mobileTheme.colors.surface.default,
       borderRadius: mobile.scale(12),
       padding: mobile.spacing.lg,
