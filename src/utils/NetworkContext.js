@@ -1,8 +1,8 @@
+// src/utils/NetworkContext.js
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import NetInfo from '@react-native-community/netinfo';
-import { View, Text, Animated } from 'react-native';
-import { useMobileTheme, createMobileStyles } from './MobileTheme';
-
+import { View, Text, Animated, StyleSheet } from 'react-native';
+import { colors, spacing, typography, scale } from './metrics';
 
 const NetworkContext = createContext({
   isConnected: true,
@@ -10,9 +10,7 @@ const NetworkContext = createContext({
   connectionType: 'unknown',
 });
 
-
 export const useNetwork = () => useContext(NetworkContext);
-
 
 export function NetworkProvider({ children }) {
   const [networkState, setNetworkState] = useState({
@@ -20,13 +18,9 @@ export function NetworkProvider({ children }) {
     isInternetReachable: true,
     connectionType: 'unknown',
   });
- 
+  
   const [showOfflineBanner, setShowOfflineBanner] = useState(false);
   const slideAnim = useState(new Animated.Value(-100))[0];
- 
-  const theme = useMobileTheme();
-  const styles = createStyles(theme);
-
 
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener(state => {
@@ -35,9 +29,9 @@ export function NetworkProvider({ children }) {
         isInternetReachable: state.isInternetReachable ?? false,
         connectionType: state.type,
       };
-     
+      
       setNetworkState(newNetworkState);
-     
+      
       if (!state.isConnected || state.isInternetReachable === false) {
         setShowOfflineBanner(true);
         slideDown();
@@ -49,7 +43,6 @@ export function NetworkProvider({ children }) {
       }
     });
 
-
     NetInfo.fetch().then(state => {
       setNetworkState({
         isConnected: state.isConnected ?? false,
@@ -58,10 +51,8 @@ export function NetworkProvider({ children }) {
       });
     });
 
-
     return () => unsubscribe();
   }, []);
-
 
   const slideDown = () => {
     Animated.spring(slideAnim, {
@@ -72,7 +63,6 @@ export function NetworkProvider({ children }) {
     }).start();
   };
 
-
   const slideUp = () => {
     Animated.spring(slideAnim, {
       toValue: -100,
@@ -82,11 +72,10 @@ export function NetworkProvider({ children }) {
     }).start();
   };
 
-
   return (
     <NetworkContext.Provider value={networkState}>
       {children}
-     
+      
       {showOfflineBanner && (
         <Animated.View
           style={[
@@ -111,42 +100,40 @@ export function NetworkProvider({ children }) {
   );
 }
 
-
-const createStyles = (theme) => createMobileStyles((mobileTheme) => {
-  const { mobile } = mobileTheme;
- 
-  return {
-    offlineBanner: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      backgroundColor: '#FF6B6B',
-      paddingTop: mobile.spacing.xl,
-      paddingBottom: mobile.spacing.md,
-      paddingHorizontal: mobile.spacing.lg,
-      flexDirection: 'row',
-      alignItems: 'center',
-      zIndex: 9999,
-      ...mobile.platformStyles.shadow(4),
-    },
-    offlineIcon: {
-      fontSize: mobile.scale(24),
-      marginRight: mobile.spacing.sm,
-    },
-    offlineTextContainer: {
-      flex: 1,
-    },
-    offlineTitle: {
-      fontSize: mobile.typography.body1,
-      fontWeight: '700',
-      color: '#FFFFFF',
-      marginBottom: mobile.spacing.xs / 2,
-    },
-    offlineSubtitle: {
-      fontSize: mobile.typography.caption,
-      color: 'rgba(255, 255, 255, 0.9)',
-    },
-  };
+const styles = StyleSheet.create({
+  offlineBanner: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: '#FF6B6B',
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    zIndex: 9999,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  offlineIcon: {
+    fontSize: scale(24),
+    marginRight: spacing.sm,
+  },
+  offlineTextContainer: {
+    flex: 1,
+  },
+  offlineTitle: {
+    fontSize: typography.body1,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginBottom: spacing.xs / 2,
+  },
+  offlineSubtitle: {
+    fontSize: typography.caption,
+    color: 'rgba(255, 255, 255, 0.9)',
+  },
 });
-

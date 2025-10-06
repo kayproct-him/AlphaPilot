@@ -1,3 +1,4 @@
+// GoogleSignIn.js
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -10,12 +11,13 @@ import {
   TouchableWithoutFeedback,
   Keyboard,
   ActivityIndicator,
+  StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import authService from './src/services/AuthService';
 import { supabase } from './supabaseConfig';
-import { useMobileTheme, createMobileStyles } from './src/utils/MobileTheme';
+import { colors, spacing, typography, scale, verticalScale, shadow } from './src/utils/metrics';
 import { useNetwork } from './src/utils/NetworkContext';
 
 export default function GoogleSignIn() {
@@ -26,11 +28,9 @@ export default function GoogleSignIn() {
   const [driverFocused, setDriverFocused] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const theme = useMobileTheme();
-  const styles = createStyles(theme);
   const { isConnected, isInternetReachable } = useNetwork();
 
-  const currentColor = userType === 'customer' ? theme.colors.primary : theme.colors.secondary;
+  const currentColor = userType === 'customer' ? colors.primary : colors.secondary;
   const currentPhoneNumber = userType === 'customer' ? customerPhone : driverPhone;
   const isFocused = userType === 'customer' ? customerFocused : driverFocused;
 
@@ -160,13 +160,13 @@ export default function GoogleSignIn() {
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <TouchableWithoutFeedback onPress={dismissKeyboard}>
         <View style={styles.container}>
-          <StatusBar barStyle="light-content" backgroundColor={theme.colors.background.primary} />
+          <StatusBar barStyle="light-content" backgroundColor={colors.background.primary} />
 
           <View style={styles.header}>
             <Text style={styles.headerTitle}>Welcome!</Text>
             <Text style={[
               styles.headerSubtitle,
-              userType === 'driver' && { color: theme.colors.secondary }
+              userType === 'driver' && { color: colors.secondary }
             ]}>
               {userType === 'customer'
                 ? 'Are you ready to find your dream car?'
@@ -206,8 +206,8 @@ export default function GoogleSignIn() {
                 userType === 'driver' && [
                   styles.userTypeButtonActive,
                   {
-                    backgroundColor: theme.colors.secondary,
-                    borderColor: theme.colors.secondary
+                    backgroundColor: colors.secondary,
+                    borderColor: colors.secondary
                   }
                 ]
               ]}
@@ -232,7 +232,7 @@ export default function GoogleSignIn() {
               styles.inputBox,
               isFocused && {
                 borderColor: currentColor,
-                borderWidth: theme.mobile.scale(3)
+                borderWidth: 3
               }
             ]}>
               <TextInput
@@ -294,7 +294,7 @@ export default function GoogleSignIn() {
               {isLoading ? (
                 <>
                   <ActivityIndicator color="#FFFFFF" size="small" />
-                  <Text style={[styles.primaryButtonText, { marginLeft: theme.mobile.spacing.sm }]}>
+                  <Text style={[styles.primaryButtonText, { marginLeft: spacing.sm }]}>
                     Signing in...
                   </Text>
                 </>
@@ -304,7 +304,7 @@ export default function GoogleSignIn() {
                     source={require('./assets/gmail.png')}
                     style={styles.gmailIcon}
                   />
-                  <Text style={[styles.primaryButtonText, { color: theme.colors.text.primary }]}>
+                  <Text style={[styles.primaryButtonText, { color: colors.text.primary }]}>
                     Continue with Gmail
                   </Text>
                 </>
@@ -323,139 +323,142 @@ export default function GoogleSignIn() {
   );
 }
 
-const createStyles = (theme) => createMobileStyles((mobileTheme) => {
-  const { mobile } = mobileTheme;
-  return {
-    safeArea: {
-      flex: 1,
-      backgroundColor: mobileTheme.colors.background.primary,
-    },
-    container: {
-      flex: 1,
-      paddingHorizontal: mobile.spacing.lg,
-    },
-    header: {
-      marginBottom: mobile.spacing.xl,
-      alignItems: 'flex-start',
-    },
-    headerTitle: {
-      ...mobileTheme.components.text.headline,
-    },
-    headerSubtitle: {
-      ...mobileTheme.components.text.body,
-      color: mobileTheme.colors.text.secondary,
-      marginTop: mobile.spacing.sm,
-    },
-    driverSubtitle: {
-      fontSize: mobile.typography.body2,
-      color: mobileTheme.colors.text.secondary,
-      marginTop: mobile.spacing.xs,
-    },
-    userTypeContainer: {
-      flexDirection: 'row',
-      backgroundColor: 'transparent',
-      borderRadius: mobileTheme.borderRadius.md,
-      marginBottom: mobile.spacing.xl,
-      gap: mobile.spacing.sm,
-    },
-    userTypeButton: {
-      flex: 1,
-      paddingVertical: mobile.spacing.md,
-      alignItems: 'center',
-      borderRadius: mobileTheme.borderRadius.md,
-      backgroundColor: 'transparent',
-      borderWidth: mobile.scale(3),
-      borderColor: mobileTheme.colors.border.default,
-      minHeight: mobile.componentSizes.touchTarget.recommended,
-    },
-    userTypeButtonActive: {
-      backgroundColor: mobileTheme.colors.primary,
-      borderColor: mobileTheme.colors.primary,
-    },
-    userTypeText: {
-      fontSize: mobile.typography.h5,
-      fontWeight: '700',
-      color: mobileTheme.colors.text.secondary,
-    },
-    userTypeTextActive: {
-      color: mobileTheme.colors.text.primary,
-    },
-    inputContainer: {
-      marginBottom: mobile.spacing.xl,
-    },
-    inputBox: {
-      height: mobile.verticalScale(56),
-      backgroundColor: 'rgba(26, 26, 26, 0.5)',
-      borderRadius: mobileTheme.borderRadius.md,
-      borderWidth: mobile.scale(3),
-      borderColor: mobileTheme.colors.border.default,
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: mobile.spacing.md,
-      justifyContent: 'center',
-    },
-    textInput: {
-      flex: 1,
-      fontSize: mobile.typography.body1,
-      color: '#FFFFFF',
-      height: '100%',
-      textAlign: 'left',
-      paddingLeft: 0,
-      paddingRight: 0,
-      includeFontPadding: false,
-    },
-    buttonContainer: {
-      marginBottom: mobile.spacing.lg,
-    },
-    primaryButton: {
-      ...mobileTheme.components.button.base,
-      ...mobileTheme.components.button.medium,
-      backgroundColor: mobileTheme.colors.primary,
-    },
-    primaryButtonText: {
-      ...mobileTheme.components.text.button,
-    },
-    gmailButton: {
-      flexDirection: 'row',
-      borderRadius: mobileTheme.borderRadius.md,
-      paddingVertical: mobile.spacing.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: 'transparent',
-      borderWidth: mobile.scale(3),
-      borderColor: mobileTheme.colors.border.default,
-      minHeight: mobile.componentSizes.button.height,
-    },
-    gmailIcon: {
-      width: mobile.scale(24),
-      height: mobile.scale(24),
-      marginRight: mobile.spacing.sm,
-    },
-    dividerContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginBottom: mobile.spacing.xl,
-    },
-    dividerLine: {
-      flex: 1,
-      height: mobile.scale(1),
-      backgroundColor: mobileTheme.colors.border.default,
-    },
-    dividerText: {
-      color: mobileTheme.colors.text.secondary,
-      paddingHorizontal: mobile.spacing.md,
-      fontSize: mobile.typography.body2,
-    },
-    footerLink: {
-      alignItems: 'center',
-      marginTop: 'auto',
-      marginBottom: mobile.spacing.xl,
-      minHeight: mobile.componentSizes.touchTarget.minimum,
-      justifyContent: 'center',
-    },
-    footerLinkText: {
-      fontSize: mobile.typography.body2,
-      fontWeight: '500',
-    },
-  };
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background.primary,
+  },
+  container: {
+    flex: 1,
+    paddingHorizontal: spacing.lg,
+  },
+  header: {
+    marginBottom: spacing.xl,
+    alignItems: 'flex-start',
+  },
+  headerTitle: {
+    fontSize: typography.h1,
+    fontWeight: 'bold',
+    color: colors.text.primary,
+  },
+  headerSubtitle: {
+    fontSize: typography.body1,
+    color: colors.text.secondary,
+    marginTop: spacing.sm,
+  },
+  driverSubtitle: {
+    fontSize: typography.body2,
+    color: colors.text.secondary,
+    marginTop: spacing.xs,
+  },
+  userTypeContainer: {
+    flexDirection: 'row',
+    backgroundColor: 'transparent',
+    borderRadius: scale(8),
+    marginBottom: spacing.xl,
+    gap: spacing.sm,
+  },
+  userTypeButton: {
+    flex: 1,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    borderRadius: scale(8),
+    backgroundColor: 'transparent',
+    borderWidth: 3,
+    borderColor: colors.border.default,
+    minHeight: scale(48),
+  },
+  userTypeButtonActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  userTypeText: {
+    fontSize: typography.h5,
+    fontWeight: '700',
+    color: colors.text.secondary,
+  },
+  userTypeTextActive: {
+    color: colors.text.primary,
+  },
+  inputContainer: {
+    marginBottom: spacing.xl,
+  },
+  inputBox: {
+    height: verticalScale(56),
+    backgroundColor: 'rgba(26, 26, 26, 0.5)',
+    borderRadius: scale(8),
+    borderWidth: 3,
+    borderColor: colors.border.default,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    justifyContent: 'center',
+  },
+  textInput: {
+    flex: 1,
+    fontSize: typography.body1,
+    color: '#FFFFFF',
+    height: '100%',
+    textAlign: 'left',
+    paddingLeft: 0,
+    paddingRight: 0,
+    includeFontPadding: false,
+  },
+  buttonContainer: {
+    marginBottom: spacing.lg,
+  },
+  primaryButton: {
+    paddingVertical: spacing.md,
+    borderRadius: scale(8),
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: scale(48),
+  },
+  primaryButtonText: {
+    fontSize: typography.button,
+    fontWeight: '700',
+    color: colors.text.primary,
+  },
+  gmailButton: {
+    flexDirection: 'row',
+    borderRadius: scale(8),
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'transparent',
+    borderWidth: 3,
+    borderColor: colors.border.default,
+    minHeight: scale(48),
+  },
+  gmailIcon: {
+    width: scale(24),
+    height: scale(24),
+    marginRight: spacing.sm,
+  },
+  dividerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.xl,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: colors.border.default,
+  },
+  dividerText: {
+    color: colors.text.secondary,
+    paddingHorizontal: spacing.md,
+    fontSize: typography.body2,
+  },
+  footerLink: {
+    alignItems: 'center',
+    marginTop: 'auto',
+    marginBottom: spacing.xl,
+    minHeight: scale(44),
+    justifyContent: 'center',
+  },
+  footerLinkText: {
+    fontSize: typography.body2,
+    fontWeight: '500',
+  },
 });

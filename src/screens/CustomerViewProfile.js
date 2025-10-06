@@ -6,14 +6,13 @@ import {
   TouchableOpacity,
   ScrollView,
   StatusBar,
-  Dimensions,
+  StyleSheet,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createMobileStyles } from '../utils/MobileTheme';
+import { colors, spacing, typography, scale, screen } from '../utils/metrics';
 
 export default function CustomerViewProfile({ onBack, user }) {
   const insets = useSafeAreaInsets();
-  const styles = createStyles(insets);
 
   const stats = {
     rides: 127,
@@ -110,234 +109,229 @@ export default function CustomerViewProfile({ onBack, user }) {
   );
 }
 
-const createStyles = (insets) => createMobileStyles((mobileTheme) => {
-  const { mobile } = mobileTheme;
-  const { width } = Dimensions.get('window');
-  
-  return {
-    container: {
-      flex: 1,
-      backgroundColor: mobileTheme.colors.background.primary,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: mobile.spacing.lg,
-      paddingTop: mobile.spacing.md,
-      paddingBottom: mobile.spacing.md,
-      backgroundColor: mobileTheme.colors.background.primary,
-      borderBottomWidth: mobile.scale(1),
-      borderBottomColor: mobileTheme.colors.border.default,
-    },
-    backButton: {
-      width: mobile.scale(40),
-      height: mobile.scale(40),
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    backIcon: {
-      fontSize: mobile.scale(32),
-      color: mobileTheme.colors.text.primary,
-      fontWeight: '300',
-    },
-    headerTitle: {
-      fontSize: mobile.typography.h3,
-      fontWeight: '600',
-      color: mobileTheme.colors.text.primary,
-    },
-    editButton: {
-      width: mobile.scale(40),
-      height: mobile.scale(40),
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    editIcon: {
-      fontSize: mobile.scale(24),
-      color: mobileTheme.colors.primary,
-    },
-    scrollContent: {
-      paddingBottom: mobile.spacing.xl * 2,
-    },
-    profileHeader: {
-      alignItems: 'center',
-      paddingVertical: mobile.spacing.xl,
-    },
-    avatarContainer: {
-      alignItems: 'center',
-    },
-    avatar: {
-      width: mobile.scale(120),
-      height: mobile.scale(120),
-      borderRadius: mobile.scale(60),
-      backgroundColor: '#2A2A2A',
-      borderWidth: mobile.scale(3),
-      borderColor: '#3A3A3A',
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: mobile.spacing.md,
-    },
-    avatarIcon: {
-      fontSize: mobile.scale(50),
-    },
-    addPhotoOverlay: {
-      paddingVertical: mobile.spacing.sm,
-      paddingHorizontal: mobile.spacing.lg,
-      borderRadius: mobile.scale(20),
-      borderWidth: mobile.scale(2),
-      borderColor: mobileTheme.colors.primary,
-    },
-    addPhotoText: {
-      fontSize: mobile.typography.body2,
-      fontWeight: '600',
-      color: mobileTheme.colors.primary,
-    },
-    statsContainer: {
-      flexDirection: 'row',
-      backgroundColor: mobileTheme.colors.surface.default,
-      marginHorizontal: mobile.spacing.lg,
-      borderRadius: mobile.scale(12),
-      padding: mobile.spacing.lg,
-      marginBottom: mobile.spacing.lg,
-      borderWidth: mobile.scale(1),
-      borderColor: mobileTheme.colors.border.default,
-    },
-    statBox: {
-      flex: 1,
-      alignItems: 'center',
-    },
-    statBoxMiddle: {
-      borderLeftWidth: mobile.scale(1),
-      borderRightWidth: mobile.scale(1),
-      borderColor: mobileTheme.colors.border.default,
-    },
-    ratingRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    statNumber: {
-      fontSize: mobile.typography.h2,
-      fontWeight: '700',
-      color: mobileTheme.colors.text.primary,
-    },
-    starIcon: {
-      fontSize: mobile.scale(20),
-      marginLeft: mobile.spacing.xs,
-    },
-    statLabel: {
-      fontSize: mobile.typography.body2,
-      color: mobileTheme.colors.text.secondary,
-      marginTop: mobile.spacing.xs,
-    },
-    uploadBanner: {
-      backgroundColor: '#2A2A4A',
-      marginHorizontal: mobile.spacing.lg,
-      borderRadius: mobile.scale(12),
-      padding: mobile.spacing.lg,
-      marginBottom: mobile.spacing.xl,
-      borderWidth: mobile.scale(1),
-      borderColor: '#3A3A5A',
-    },
-    bannerText: {
-      fontSize: mobile.typography.body2,
-      color: mobileTheme.colors.text.secondary,
-      marginBottom: mobile.spacing.md,
-      lineHeight: mobile.typography.lineHeight(mobile.typography.body2),
-    },
-    bannerButtons: {
-      flexDirection: 'row',
-      gap: mobile.spacing.sm,
-    },
-    dismissButton: {
-      flex: 1,
-      paddingVertical: mobile.spacing.sm,
-      borderRadius: mobile.scale(8),
-      backgroundColor: 'transparent',
-      borderWidth: mobile.scale(1),
-      borderColor: mobileTheme.colors.border.default,
-      alignItems: 'center',
-    },
-    dismissButtonText: {
-      fontSize: mobile.typography.body2,
-      fontWeight: '600',
-      color: mobileTheme.colors.text.primary,
-    },
-    uploadButton: {
-      flex: 1,
-      paddingVertical: mobile.spacing.sm,
-      borderRadius: mobile.scale(8),
-      backgroundColor: mobileTheme.colors.primary,
-      alignItems: 'center',
-    },
-    uploadButtonText: {
-      fontSize: mobile.typography.body2,
-      fontWeight: '700',
-      color: '#FFFFFF',
-    },
-    section: {
-      marginBottom: mobile.spacing.xl,
-    },
-    sectionTitle: {
-      fontSize: mobile.typography.caption,
-      fontWeight: '700',
-      color: mobileTheme.colors.text.tertiary,
-      letterSpacing: 1,
-      paddingHorizontal: mobile.spacing.lg,
-      marginBottom: mobile.spacing.md,
-    },
-    settingCard: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      backgroundColor: mobileTheme.colors.surface.default,
-      marginHorizontal: mobile.spacing.lg,
-      borderRadius: mobile.scale(12),
-      padding: mobile.spacing.lg,
-      borderWidth: mobile.scale(1),
-      borderColor: mobileTheme.colors.border.default,
-    },
-    settingTitle: {
-      fontSize: mobile.typography.body1,
-      fontWeight: '600',
-      color: mobileTheme.colors.text.primary,
-    },
-    chevron: {
-      fontSize: mobile.scale(28),
-      color: mobileTheme.colors.text.tertiary,
-      fontWeight: '300',
-    },
-    badgesGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      paddingHorizontal: mobile.spacing.lg,
-      gap: mobile.spacing.sm,
-    },
-    badgeCard: {
-      width: (width - mobile.spacing.lg * 2 - mobile.spacing.sm) / 2,
-      backgroundColor: mobileTheme.colors.surface.default,
-      borderRadius: mobile.scale(12),
-      padding: mobile.spacing.lg,
-      alignItems: 'center',
-      borderWidth: mobile.scale(1),
-      borderColor: mobileTheme.colors.border.default,
-    },
-    badgeIcon: {
-      width: mobile.scale(60),
-      height: mobile.scale(60),
-      borderRadius: mobile.scale(30),
-      backgroundColor: mobileTheme.colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: mobile.spacing.sm,
-    },
-    badgeIconText: {
-      fontSize: mobile.scale(28),
-    },
-    badgeTitle: {
-      fontSize: mobile.typography.body2,
-      fontWeight: '600',
-      color: mobileTheme.colors.text.primary,
-      textAlign: 'center',
-    },
-  };
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background.primary,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+    backgroundColor: colors.background.primary,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border.default,
+  },
+  backButton: {
+    width: scale(40),
+    height: scale(40),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backIcon: {
+    fontSize: scale(32),
+    color: colors.text.primary,
+    fontWeight: '300',
+  },
+  headerTitle: {
+    fontSize: typography.h3,
+    fontWeight: '600',
+    color: colors.text.primary,
+  },
+  editButton: {
+    width: scale(40),
+    height: scale(40),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editIcon: {
+    fontSize: scale(24),
+    color: colors.primary,
+  },
+  scrollContent: {
+    paddingBottom: spacing.xl * 2,
+  },
+  profileHeader: {
+    alignItems: 'center',
+    paddingVertical: spacing.xl,
+  },
+  avatarContainer: {
+    alignItems: 'center',
+  },
+  avatar: {
+    width: scale(120),
+    height: scale(120),
+    borderRadius: scale(60),
+    backgroundColor: '#2A2A2A',
+    borderWidth: 3,
+    borderColor: '#3A3A3A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
+  avatarIcon: {
+    fontSize: scale(50),
+  },
+  addPhotoOverlay: {
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    borderRadius: scale(20),
+    borderWidth: 2,
+    borderColor: colors.primary,
+  },
+  addPhotoText: {
+    fontSize: typography.body2,
+    fontWeight: '600',
+    color: colors.primary,
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface.default,
+    marginHorizontal: spacing.lg,
+    borderRadius: scale(12),
+    padding: spacing.lg,
+    marginBottom: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+  },
+  statBox: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statBoxMiddle: {
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: colors.border.default,
+  },
+  ratingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  statNumber: {
+    fontSize: typography.h2,
+    fontWeight: '700',
+    color: colors.text.primary,
+  },
+  starIcon: {
+    fontSize: scale(20),
+    marginLeft: spacing.xs,
+  },
+  statLabel: {
+    fontSize: typography.body2,
+    color: colors.text.secondary,
+    marginTop: spacing.xs,
+  },
+  uploadBanner: {
+    backgroundColor: '#2A2A4A',
+    marginHorizontal: spacing.lg,
+    borderRadius: scale(12),
+    padding: spacing.lg,
+    marginBottom: spacing.xl,
+    borderWidth: 1,
+    borderColor: '#3A3A5A',
+  },
+  bannerText: {
+    fontSize: typography.body2,
+    color: colors.text.secondary,
+    marginBottom: spacing.md,
+    lineHeight: typography.lineHeight(typography.body2),
+  },
+  bannerButtons: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  dismissButton: {
+    flex: 1,
+    paddingVertical: spacing.sm,
+    borderRadius: scale(8),
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    alignItems: 'center',
+  },
+  dismissButtonText: {
+    fontSize: typography.body2,
+    fontWeight: '600',
+    color: colors.text.primary,
+  },
+  uploadButton: {
+    flex: 1,
+    paddingVertical: spacing.sm,
+    borderRadius: scale(8),
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+  },
+  uploadButtonText: {
+    fontSize: typography.body2,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  section: {
+    marginBottom: spacing.xl,
+  },
+  sectionTitle: {
+    fontSize: typography.caption,
+    fontWeight: '700',
+    color: colors.text.tertiary,
+    letterSpacing: 1,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  settingCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface.default,
+    marginHorizontal: spacing.lg,
+    borderRadius: scale(12),
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+  },
+  settingTitle: {
+    fontSize: typography.body1,
+    fontWeight: '600',
+    color: colors.text.primary,
+  },
+  chevron: {
+    fontSize: scale(28),
+    color: colors.text.tertiary,
+    fontWeight: '300',
+  },
+  badgesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+  },
+  badgeCard: {
+    width: (screen.width - spacing.lg * 2 - spacing.sm) / 2,
+    backgroundColor: colors.surface.default,
+    borderRadius: scale(12),
+    padding: spacing.lg,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border.default,
+  },
+  badgeIcon: {
+    width: scale(60),
+    height: scale(60),
+    borderRadius: scale(30),
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
+  badgeIconText: {
+    fontSize: scale(28),
+  },
+  badgeTitle: {
+    fontSize: typography.body2,
+    fontWeight: '600',
+    color: colors.text.primary,
+    textAlign: 'center',
+  },
 });

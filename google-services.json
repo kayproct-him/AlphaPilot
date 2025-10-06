@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "581483267504",
+    "project_id": "alphapilot-87574",
+    "storage_bucket": "alphapilot-87574.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:581483267504:android:bd2f093ab3f1054de54275",
+        "android_client_info": {
+          "package_name": "com.kayproct.alphapilot"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "581483267504-h5c3mp1es32ghjkr0nufdhlabq5f464u.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kayproct.alphapilot",
+            "certificate_hash": "6fcc726be08ffc484e2f2eaaad6fd2146ed6b729"
+          }
+        },
+        {
+          "client_id": "581483267504-o25cl672691ltcquup1g05mbeuq8qmjj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKOsPsjCm4LaahvO3AK9OOIrH2SDstGvw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "581483267504-o25cl672691ltcquup1g05mbeuq8qmjj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

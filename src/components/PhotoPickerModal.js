@@ -6,16 +6,10 @@ import {
   TouchableOpacity,
   Modal,
   StyleSheet,
-  Animated,
 } from 'react-native';
-import { useMobileTheme, createMobileStyles } from '../utils/MobileTheme';  // CHANGED from ../../utils to ../utils
-
+import { colors, spacing, typography, scale } from '../utils/metrics';
 
 export default function PhotoPickerModal({ visible, onClose, onTakePhoto, onChooseLibrary }) {
-  const theme = useMobileTheme();
-  const styles = createStyles(theme);
-
-
   return (
     <Modal
       visible={visible}
@@ -37,7 +31,6 @@ export default function PhotoPickerModal({ visible, onClose, onTakePhoto, onChoo
               </TouchableOpacity>
             </View>
 
-
             <TouchableOpacity
               style={styles.option}
               onPress={onTakePhoto}
@@ -49,7 +42,6 @@ export default function PhotoPickerModal({ visible, onClose, onTakePhoto, onChoo
               <Text style={styles.optionText}>Take a Photo</Text>
             </TouchableOpacity>
 
-
             <TouchableOpacity
               style={styles.option}
               onPress={onChooseLibrary}
@@ -60,7 +52,6 @@ export default function PhotoPickerModal({ visible, onClose, onTakePhoto, onChoo
               </View>
               <Text style={styles.optionText}>Choose from Library</Text>
             </TouchableOpacity>
-
 
             <TouchableOpacity
               style={styles.cancelButton}
@@ -76,86 +67,80 @@ export default function PhotoPickerModal({ visible, onClose, onTakePhoto, onChoo
   );
 }
 
-
-const createStyles = (theme) => createMobileStyles((mobileTheme) => {
-  const { mobile } = mobileTheme;
- 
-  return {
-    overlay: {
-      flex: 1,
-      backgroundColor: 'rgba(0, 0, 0, 0.7)',
-      justifyContent: 'flex-end',
-    },
-    modalContainer: {
-      justifyContent: 'flex-end',
-    },
-    modalContent: {
-      backgroundColor: mobileTheme.colors.surface.elevated,
-      borderTopLeftRadius: mobile.scale(20),
-      borderTopRightRadius: mobile.scale(20),
-      paddingBottom: mobile.spacing.xl,
-    },
-    header: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingHorizontal: mobile.spacing.lg,
-      paddingTop: mobile.spacing.lg,
-      paddingBottom: mobile.spacing.md,
-      borderBottomWidth: mobile.scale(1),
-      borderBottomColor: mobileTheme.colors.border.default,
-    },
-    title: {
-      fontSize: mobile.typography.h4,
-      fontWeight: '700',
-      color: mobileTheme.colors.text.primary,
-    },
-    closeButton: {
-      width: mobile.scale(32),
-      height: mobile.scale(32),
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    closeIcon: {
-      fontSize: mobile.scale(24),
-      color: mobileTheme.colors.text.secondary,
-    },
-    option: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: mobile.spacing.lg,
-      paddingVertical: mobile.spacing.lg,
-      borderBottomWidth: mobile.scale(1),
-      borderBottomColor: mobileTheme.colors.border.default,
-    },
-    optionIcon: {
-      width: mobile.scale(40),
-      height: mobile.scale(40),
-      borderRadius: mobile.scale(20),
-      backgroundColor: mobileTheme.colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: mobile.spacing.md,
-    },
-    optionIconText: {
-      fontSize: mobile.scale(20),
-    },
-    optionText: {
-      fontSize: mobile.typography.body1,
-      fontWeight: '600',
-      color: mobileTheme.colors.text.primary,
-    },
-    cancelButton: {
-      marginHorizontal: mobile.spacing.lg,
-      marginTop: mobile.spacing.lg,
-      paddingVertical: mobile.spacing.md,
-      alignItems: 'center',
-    },
-    cancelText: {
-      fontSize: mobile.typography.body1,
-      fontWeight: '500',
-      color: mobileTheme.colors.text.secondary,
-    },
-  };
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'flex-end',
+  },
+  modalContainer: {
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: colors.surface.elevated,
+    borderTopLeftRadius: scale(20),
+    borderTopRightRadius: scale(20),
+    paddingBottom: spacing.xl,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border.default,
+  },
+  title: {
+    fontSize: typography.h4,
+    fontWeight: '700',
+    color: colors.text.primary,
+  },
+  closeButton: {
+    width: scale(32),
+    height: scale(32),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeIcon: {
+    fontSize: scale(24),
+    color: colors.text.secondary,
+  },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border.default,
+  },
+  optionIcon: {
+    width: scale(40),
+    height: scale(40),
+    borderRadius: scale(20),
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.md,
+  },
+  optionIconText: {
+    fontSize: scale(20),
+  },
+  optionText: {
+    fontSize: typography.body1,
+    fontWeight: '600',
+    color: colors.text.primary,
+  },
+  cancelButton: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.lg,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  cancelText: {
+    fontSize: typography.body1,
+    fontWeight: '500',
+    color: colors.text.secondary,
+  },
 });
-

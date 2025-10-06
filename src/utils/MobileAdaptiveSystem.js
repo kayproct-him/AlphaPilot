@@ -3,13 +3,19 @@ import { Dimensions, PixelRatio, Platform } from 'react-native';
 import { useMemo, useEffect, useState } from 'react';
 
 
+
+
 // Get initial device dimensions
 let screenData = Dimensions.get('window');
+
+
 
 
 // Mobile design reference - iPhone 13 (390x844)
 const REFERENCE_WIDTH = 390;
 const REFERENCE_HEIGHT = 844;
+
+
 
 
 // Mobile breakpoints (phones only)
@@ -20,12 +26,16 @@ const MOBILE_BREAKPOINTS = {
 };
 
 
+
+
 // Detect mobile device size category
 const getMobileCategory = (width = screenData.width) => {
   if (width <= MOBILE_BREAKPOINTS.SMALL) return 'SMALL';
   if (width <= MOBILE_BREAKPOINTS.MEDIUM) return 'MEDIUM';
   return 'LARGE';
 };
+
+
 
 
 // Core scaling functions for mobile (now optimized)
@@ -44,6 +54,8 @@ export const mobileScale = (size, options = {}) => {
 };
 
 
+
+
 export const mobileVerticalScale = (size, options = {}) => {
   const { factor = 1, maxScale = 1.15, minScale = 0.9 } = options;
   const { height } = screenData;
@@ -59,6 +71,8 @@ export const mobileVerticalScale = (size, options = {}) => {
 };
 
 
+
+
 // Moderate scaling for mobile (prevents over-scaling on large phones)
 export const mobileModerateScale = (size, customFactor) => {
   const { width } = screenData;
@@ -72,6 +86,8 @@ export const mobileModerateScale = (size, customFactor) => {
   const scaled = mobileScale(size);
   return size + (scaled - size) * factor;
 };
+
+
 
 
 // Font scaling with accessibility
@@ -96,6 +112,8 @@ export const mobileFontScale = (size, options = {}) => {
 };
 
 
+
+
 // Create spacing system as static object to prevent re-creation
 const createMobileSpacing = () => ({
   xs: mobileScale(2),
@@ -105,6 +123,8 @@ const createMobileSpacing = () => ({
   xl: mobileScale(24),
   xxl: mobileScale(36),
 });
+
+
 
 
 // Create typography system as static object
@@ -122,6 +142,8 @@ const createMobileTypography = () => ({
   button: mobileFontScale(16),
   lineHeight: (fontSize) => fontSize * 1.4,
 });
+
+
 
 
 // Create component sizes as static object
@@ -152,6 +174,8 @@ const createMobileComponentSizes = () => ({
 });
 
 
+
+
 // Platform-specific shadows for mobile
 export const mobilePlatformStyles = {
   shadow: (elevation) => {
@@ -169,6 +193,8 @@ export const mobilePlatformStyles = {
     return { elevation: shadowSize };
   },
 };
+
+
 
 
 // Mobile breakpoint utilities hook
@@ -199,10 +225,14 @@ export const useMobileBreakpoints = () => {
 };
 
 
+
+
 // Create cached instances to prevent re-creation
 let cachedSpacing;
 let cachedTypography;
 let cachedComponentSizes;
+
+
 
 
 // Main mobile adaptive hook - optimized for performance
@@ -238,12 +268,16 @@ export const useMobileAdaptive = () => {
 };
 
 
+
+
 // Utility function to recalculate static sizes when needed
 export const recalculateMobileSizes = () => {
   cachedSpacing = createMobileSpacing();
   cachedTypography = createMobileTypography();
   cachedComponentSizes = createMobileComponentSizes();
 };
+
+
 
 
 // Export commonly used values
@@ -255,8 +289,16 @@ export {
 };
 
 
+
+
 // Export pre-calculated systems for external use
 export const mobileSpacing = cachedSpacing || createMobileSpacing();
 export const mobileTypography = cachedTypography || createMobileTypography();
 export const mobileComponentSizes = cachedComponentSizes || createMobileComponentSizes();
+
+
+
+
+
+
 

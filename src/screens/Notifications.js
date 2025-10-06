@@ -7,13 +7,13 @@ import {
   ScrollView,
   StatusBar,
   Alert,
+  StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { createMobileStyles } from '../utils/MobileTheme';
+import { colors, spacing, typography, scale, shadow } from '../utils/metrics';
 import { useNetwork } from '../utils/NetworkContext';
 
 export default function Notifications({ onBack }) {
-  const styles = React.useMemo(() => createStyles(), []);
   const { isConnected, isInternetReachable } = useNetwork();
 
   const handleUpload = () => {
@@ -93,96 +93,92 @@ export default function Notifications({ onBack }) {
   );
 }
 
-const createStyles = () => createMobileStyles((mobileTheme) => {
-  const { mobile } = mobileTheme;
-  
-  return {
-    container: {
-      flex: 1,
-      backgroundColor: mobileTheme.colors.background.primary,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: mobile.spacing.lg,
-      paddingTop: mobile.spacing.md,
-      paddingBottom: mobile.spacing.md,
-      borderBottomWidth: mobile.scale(1),
-      borderBottomColor: mobileTheme.colors.border.default,
-    },
-    backButton: {
-      width: mobile.scale(40),
-      height: mobile.scale(40),
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    backIcon: {
-      fontSize: mobile.scale(32),
-      color: mobileTheme.colors.text.primary,
-      fontWeight: '300',
-    },
-    headerTitle: {
-      fontSize: mobile.typography.h3,
-      fontWeight: '600',
-      color: mobileTheme.colors.text.primary,
-    },
-    headerSpacer: {
-      width: mobile.scale(40),
-    },
-    scrollContent: {
-      paddingHorizontal: mobile.spacing.lg,
-      paddingTop: mobile.spacing.lg,
-      paddingBottom: mobile.spacing.xl * 2,
-    },
-    notificationCard: {
-      backgroundColor: mobileTheme.colors.surface.default,
-      borderRadius: mobile.scale(12),
-      padding: mobile.spacing.lg,
-      marginBottom: mobile.spacing.md,
-      borderWidth: mobile.scale(1),
-      borderColor: mobileTheme.colors.border.default,
-    },
-    cardHeader: {
-      flexDirection: 'row',
-      marginBottom: mobile.spacing.lg,
-    },
-    iconContainer: {
-      width: mobile.scale(56),
-      height: mobile.scale(56),
-      borderRadius: mobile.scale(12),
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: mobile.spacing.md,
-    },
-    iconText: {
-      fontSize: mobile.scale(28),
-    },
-    textContainer: {
-      flex: 1,
-      justifyContent: 'center',
-    },
-    cardTitle: {
-      fontSize: mobile.typography.h5,
-      fontWeight: '700',
-      color: mobileTheme.colors.text.primary,
-      marginBottom: mobile.spacing.xs,
-    },
-    cardSubtitle: {
-      fontSize: mobile.typography.body2,
-      color: mobileTheme.colors.text.secondary,
-      lineHeight: mobile.typography.lineHeight(mobile.typography.body2),
-    },
-    actionButton: {
-      paddingVertical: mobile.spacing.md,
-      borderRadius: mobile.scale(8),
-      alignItems: 'center',
-      ...mobile.platformStyles.shadow(2),
-    },
-    actionButtonText: {
-      fontSize: mobile.typography.button,
-      fontWeight: '700',
-      color: '#FFFFFF',
-    },
-  };
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background.primary,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border.default,
+  },
+  backButton: {
+    width: scale(40),
+    height: scale(40),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backIcon: {
+    fontSize: scale(32),
+    color: colors.text.primary,
+    fontWeight: '300',
+  },
+  headerTitle: {
+    fontSize: typography.h3,
+    fontWeight: '600',
+    color: colors.text.primary,
+  },
+  headerSpacer: {
+    width: scale(40),
+  },
+  scrollContent: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl * 2,
+  },
+  notificationCard: {
+    backgroundColor: colors.surface.default,
+    borderRadius: scale(12),
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    marginBottom: spacing.lg,
+  },
+  iconContainer: {
+    width: scale(56),
+    height: scale(56),
+    borderRadius: scale(12),
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.md,
+  },
+  iconText: {
+    fontSize: scale(28),
+  },
+  textContainer: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  cardTitle: {
+    fontSize: typography.h5,
+    fontWeight: '700',
+    color: colors.text.primary,
+    marginBottom: spacing.xs,
+  },
+  cardSubtitle: {
+    fontSize: typography.body2,
+    color: colors.text.secondary,
+    lineHeight: typography.lineHeight(typography.body2),
+  },
+  actionButton: {
+    paddingVertical: spacing.md,
+    borderRadius: scale(8),
+    alignItems: 'center',
+    ...shadow(2),
+  },
+  actionButtonText: {
+    fontSize: typography.button,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
 });
