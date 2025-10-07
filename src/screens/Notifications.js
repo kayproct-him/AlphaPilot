@@ -10,11 +10,17 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { colors, spacing, typography, scale, shadow } from '../utils/metrics';
 import { useNetwork } from '../utils/NetworkContext';
 
-export default function Notifications({ onBack }) {
+export default function Notifications() {
+  const navigation = useNavigation();
   const { isConnected, isInternetReachable } = useNetwork();
+
+  const handleBack = () => {
+    navigation.goBack();
+  };
 
   const handleUpload = () => {
     Alert.alert('Upload Photo', 'Photo upload feature coming soon!');
@@ -56,7 +62,7 @@ export default function Notifications({ onBack }) {
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
       
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton} activeOpacity={0.7}>
+        <TouchableOpacity onPress={handleBack} style={styles.backButton} activeOpacity={0.7}>
           <Text style={styles.backIcon}>‹</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Notifications</Text>
@@ -180,5 +186,5 @@ const styles = StyleSheet.create({
     fontSize: typography.button,
     fontWeight: '700',
     color: '#FFFFFF',
-  },
+},
 });

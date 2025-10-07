@@ -12,19 +12,19 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { supabase } from '../../supabaseConfig';
 import { colors, spacing, typography, scale, verticalScale, shadow, screen } from '../utils/metrics';
 import { useNetwork } from '../utils/NetworkContext';
 import { saveData, loadData } from '../utils/StorageUtils';
-import CustomerProfile from './CustomerProfile';
 
 export default function CustomerHome() {
+  const navigation = useNavigation();
   const [dealershipInput, setDealershipInput] = useState('');
   const [selectedPerks, setSelectedPerks] = useState([]);
   const [selectedPromotions, setSelectedPromotions] = useState([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
   
   const { isConnected, isInternetReachable } = useNetwork();
 
@@ -148,6 +148,10 @@ export default function CustomerHome() {
     setRefreshing(false);
   };
 
+  const handleOpenProfile = () => {
+    navigation.navigate('CustomerProfile');
+  };
+
   const renderSkeletonCard = (index) => (
     <View key={`skeleton-${index}`} style={styles.driveCard}>
       <View style={[styles.carImageContainer, styles.skeletonBox]} />
@@ -161,10 +165,6 @@ export default function CustomerHome() {
       </View>
     </View>
   );
-
-  if (showProfile) {
-    return <CustomerProfile onBack={() => setShowProfile(false)} />;
-  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -335,7 +335,7 @@ export default function CustomerHome() {
         </TouchableOpacity>
         <TouchableOpacity 
           style={styles.navItem} 
-          onPress={() => setShowProfile(true)}
+          onPress={handleOpenProfile}
           activeOpacity={0.7}
         >
           <Image source={userIcon} style={styles.navIconImage} />
@@ -344,6 +344,9 @@ export default function CustomerHome() {
     </SafeAreaView>
   );
 }
+
+// Styles continue in next part...
+// Add these styles to the end of CustomerHome.js (after the component)
 
 const styles = StyleSheet.create({
   container: { 

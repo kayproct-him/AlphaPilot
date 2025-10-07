@@ -1,9 +1,6 @@
-// src/services/AuthService.js
+// src/services/AuthService.js - SIMPLIFIED (no duplicate caching)
 import { supabase } from '../../supabaseConfig';
-import * as SecureStore from 'expo-secure-store';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const AUTH_STATE_KEY = 'auth_state_v2';
 const SESSION_REFRESH_THRESHOLD = 5 * 60 * 1000;
 
 class AuthService {
@@ -17,12 +14,7 @@ class AuthService {
     console.log('AuthService.initialize() called');
     
     try {
-      const cached = await this._loadCache();
-      if (cached) {
-        console.log('Using cached session');
-        return cached;
-      }
-
+      // Get session directly from Supabase (it uses AsyncStorage internally)
       const { data, error } = await Promise.race([
         supabase.auth.getSession(),
         new Promise((_, reject) => 
@@ -33,10 +25,10 @@ class AuthService {
       if (error) throw error;
 
       if (data?.session) {
-        await this._persistSession(data.session);
+        this.currentSession = data.session;
         this._scheduleRefresh(data.session);
         
-        console.log('Fresh session from Supabase');
+        console.log('Session loaded from Supabase');
         return {
           session: data.session,
           user: data.session.user,
@@ -62,7 +54,7 @@ class AuthService {
       if (error) throw error;
 
       if (data.session) {
-        await this._persistSession(data.session);
+        this.currentSession = data.session;
         this._scheduleRefresh(data.session);
         
         return {
@@ -85,8 +77,9 @@ class AuthService {
       if (this.refreshTimer) clearTimeout(this.refreshTimer);
       
       await supabase.auth.signOut();
-      await SecureStore.deleteItemAsync(AUTH_STATE_KEY);
       
+      // Clear user data from AsyncStorage
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
       const keysToDelete = [
         'userProfile',
         'savedAddresses', 
@@ -94,6 +87,8 @@ class AuthService {
         'userPreferences',
         'bookingDraft',
         'profileDraft',
+        'selectedPerks',
+        'selectedPromotions',
       ];
       
       await Promise.all(
@@ -111,14 +106,19 @@ class AuthService {
   }
 
   async getSession() {
-    if (this.currentSession && this._isValid(this.currentSession)) {
+    // Always get fresh session from Supabase
+    const { data } = await supabase.auth.getSession();
+    
+    if (data?.session) {
+      this.currentSession = data.session;
       return {
-        session: this.currentSession,
-        user: this.currentSession.user,
-        role: this._extractRole(this.currentSession.user),
+        session: data.session,
+        user: data.session.user,
+        role: this._extractRole(data.session.user),
       };
     }
-    return await this.initialize();
+    
+    return { session: null, user: null, role: null };
   }
 
   async refreshSession() {
@@ -129,7 +129,7 @@ class AuthService {
       if (error) throw error;
       
       if (data.session) {
-        await this._persistSession(data.session);
+        this.currentSession = data.session;
         this._scheduleRefresh(data.session);
         
         console.log('Session refreshed successfully');
@@ -158,11 +158,9 @@ class AuthService {
           console.log('Auth event:', event);
           
           if (session) {
-            await this._persistSession(session);
             this.currentSession = session;
             this._scheduleRefresh(session);
           } else {
-            await SecureStore.deleteItemAsync(AUTH_STATE_KEY).catch(() => {});
             this.currentSession = null;
             if (this.refreshTimer) clearTimeout(this.refreshTimer);
           }
@@ -177,49 +175,12 @@ class AuthService {
     }
   }
 
-  async _loadCache() {
-    try {
-      const stored = await SecureStore.getItemAsync(AUTH_STATE_KEY);
-      if (!stored) return null;
-
-      const parsed = JSON.parse(stored);
-      if (!this._isValid(parsed.session)) return null;
-
-      this.currentSession = parsed.session;
-      this._scheduleRefresh(parsed.session);
-      
-      return {
-        session: parsed.session,
-        user: parsed.session.user,
-        role: this._extractRole(parsed.session.user),
-      };
-    } catch {
-      return null;
-    }
-  }
-
   _extractRole(user) {
     if (!user) return null;
     const role = user.app_metadata?.role || user.user_metadata?.role;
     if (role) console.log('Role from JWT:', role);
     else console.warn('No role in JWT');
     return role;
-  }
-
-  _isValid(session) {
-    return session?.expires_at && (session.expires_at * 1000) > Date.now();
-  }
-
-  async _persistSession(session) {
-    try {
-      this.currentSession = session;
-      await SecureStore.setItemAsync(
-        AUTH_STATE_KEY,
-        JSON.stringify({ session, timestamp: Date.now() })
-      );
-    } catch (error) {
-      console.error('Persist error:', error);
-    }
   }
 
   _scheduleRefresh(session) {
@@ -229,7 +190,7 @@ class AuthService {
     const timeUntilRefresh = (session.expires_at * 1000) - Date.now() - SESSION_REFRESH_THRESHOLD;
     if (timeUntilRefresh > 0) {
       this.refreshTimer = setTimeout(() => {
-        console.log('Auto-refresh');
+        console.log('Auto-refresh triggered');
         this.refreshSession();
       }, timeUntilRefresh);
     }

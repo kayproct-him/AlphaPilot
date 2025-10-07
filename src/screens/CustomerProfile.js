@@ -10,17 +10,17 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { supabase } from '../../supabaseConfig';
 import { colors, spacing, typography, scale, shadow } from '../utils/metrics';
 import { useNetwork } from '../utils/NetworkContext';
 import { mutateSafe } from '../utils/SupabaseClient';
 import PhotoPickerModal from '../components/PhotoPickerModal';
-import CustomerViewProfile from './CustomerViewProfile';
 
-export default function CustomerProfile({ onBack }) {
+export default function CustomerProfile() {
+  const navigation = useNavigation();
   const [user, setUser] = useState(null);
   const [showPhotoPicker, setShowPhotoPicker] = useState(false);
-  const [showViewProfile, setShowViewProfile] = useState(false);
   
   const insets = useSafeAreaInsets();
   const { isConnected, isInternetReachable } = useNetwork();
@@ -41,6 +41,14 @@ export default function CustomerProfile({ onBack }) {
     };
     getUser();
   }, []);
+
+  const handleBack = () => {
+    navigation.goBack();
+  };
+
+  const handleViewProfile = () => {
+    navigation.navigate('CustomerViewProfile');
+  };
 
   const handleSignOut = async () => {
     if (!isConnected || isInternetReachable === false) {
@@ -69,7 +77,11 @@ export default function CustomerProfile({ onBack }) {
   };
 
   const handleNavigation = (screen) => {
-    Alert.alert('Coming Soon', `${screen} feature will be available soon!`);
+    if (screen === 'Notifications') {
+      navigation.navigate('Notifications');
+    } else {
+      Alert.alert('Coming Soon', `${screen} feature will be available soon!`);
+    }
   };
 
   const handleTakePhoto = () => {
@@ -115,16 +127,12 @@ export default function CustomerProfile({ onBack }) {
     </TouchableOpacity>
   );
 
-  if (showViewProfile) {
-    return <CustomerViewProfile onBack={() => setShowViewProfile(false)} user={user} />;
-  }
-
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <StatusBar barStyle="light-content" backgroundColor={colors.background.primary} />
       
       <View style={[styles.header, { paddingTop: spacing.md + (insets.top > 44 ? spacing.sm : 0) }]}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton} activeOpacity={0.7}>
+        <TouchableOpacity onPress={handleBack} style={styles.backButton} activeOpacity={0.7}>
           <Text style={styles.backIcon}>‹</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Profile</Text>
@@ -155,7 +163,7 @@ export default function CustomerProfile({ onBack }) {
           <TouchableOpacity
             style={styles.viewProfileButton}
             activeOpacity={0.7}
-            onPress={() => setShowViewProfile(true)}
+            onPress={handleViewProfile}
           >
             <Text style={styles.viewProfileText}>View Profile</Text>
           </TouchableOpacity>

@@ -1,15 +1,21 @@
+// SplashScreen.js - FIXED
 import React, { useEffect, useRef } from 'react';
 import { View, Image, StyleSheet, Animated, Dimensions, Easing } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 
 const { width, height } = Dimensions.get('window');
 
-export default function SplashScreen({ onFinish }) {
+export default function SplashScreen() {
+  const navigation = useNavigation();
+  const route = useRoute();
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const progressAnim = useRef(new Animated.Value(0)).current;
+  
+  const minDisplayTime = 1500; // 1.5 seconds
 
   useEffect(() => {
-    // Logo entrance animation - faster
+    // Logo entrance animation
     Animated.spring(scaleAnim, {
       toValue: 1,
       tension: 65,
@@ -17,7 +23,7 @@ export default function SplashScreen({ onFinish }) {
       useNativeDriver: true,
     }).start();
 
-    // Smooth looping animation for dots
+    // Looping dots animation
     Animated.loop(
       Animated.timing(progressAnim, {
         toValue: 1,
@@ -27,13 +33,19 @@ export default function SplashScreen({ onFinish }) {
       })
     ).start();
 
-    // Navigate after 30 seconds
+    // Navigate to target route after minimum display time
     const timer = setTimeout(() => {
-      onFinish();
-    }, 1500);
+      const targetRoute = route.params?.targetRoute || 'Welcome';
+      console.log('🚀 Splash finished - navigating to:', targetRoute);
+      
+      navigation.reset({
+        index: 0,
+        routes: [{ name: targetRoute }],
+      });
+    }, minDisplayTime);
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [navigation, route.params, scaleAnim, progressAnim]);
 
   const renderDots = () => {
     return [...Array(12)].map((_, index) => {
@@ -41,13 +53,11 @@ export default function SplashScreen({ onFinish }) {
       const x = Math.cos(angle) * 40;
       const y = Math.sin(angle) * 40;
 
-      // Calculate timing for this dot (0 to 1 range)
       const dotStart = index / 12;
       const dotPeak = Math.min(dotStart + 0.08, 1);
       const dotEnd = Math.min(dotStart + 0.16, 1);
       
-      // Progressive size: each dot larger than previous
-      const maxSize = 0.6 + (index / 11) * 0.8; // Ranges from 0.6 to 1.4
+      const maxSize = 0.6 + (index / 11) * 0.8;
       
       const dotScale = progressAnim.interpolate({
         inputRange: [0, dotStart, dotPeak, dotEnd, 1],

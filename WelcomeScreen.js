@@ -1,9 +1,16 @@
 // WelcomeScreen.js
 import React from 'react';
 import { View, Text, TouchableOpacity, ImageBackground, StatusBar, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { colors, spacing, typography, scale, verticalScale, shadow, screen } from './src/utils/metrics';
 
-export default function WelcomeScreen({ onGetStarted }) {
+export default function WelcomeScreen() {
+  const navigation = useNavigation();
+
+  const handleGetStarted = () => {
+    navigation.navigate('Auth');
+  };
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
@@ -21,7 +28,7 @@ export default function WelcomeScreen({ onGetStarted }) {
           <View style={styles.buttonContainer}>
             <TouchableOpacity 
               style={styles.button}
-              onPress={onGetStarted}
+              onPress={handleGetStarted}
               activeOpacity={0.7}
             >
               <Text style={styles.buttonText}>Get Started</Text>
