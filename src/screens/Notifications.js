@@ -18,9 +18,15 @@ export default function Notifications() {
   const navigation = useNavigation();
   const { isConnected, isInternetReachable } = useNetwork();
 
-  const handleBack = () => {
+  // src/screens/Notifications.js - Update handleBack function
+
+const handleBack = () => {
+  if (navigation.canGoBack()) {
     navigation.goBack();
-  };
+  } else {
+    navigation.navigate('CustomerProfile'); // Fallback to profile
+  }
+};
 
   const handleUpload = () => {
     Alert.alert('Upload Photo', 'Photo upload feature coming soon!');

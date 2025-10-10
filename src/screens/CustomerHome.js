@@ -1,32 +1,42 @@
-// src/screens/CustomerHome.js
-import React, { useState, useEffect } from 'react';
+// src/screens/CustomerHome.js - COMPLETE WITH ROLE GUARD
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
-  Image,
   StatusBar,
   Alert,
   StyleSheet,
+  Dimensions,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlashList } from '@shopify/flash-list';
+import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
-import { supabase } from '../../supabaseConfig';
-import { colors, spacing, typography, scale, verticalScale, shadow, screen } from '../utils/metrics';
+import { colors, spacing, typography, scale, verticalScale, shadow } from '../utils/metrics';
 import { useNetwork } from '../utils/NetworkContext';
-import { saveData, loadData } from '../utils/StorageUtils';
+import { useRoleGuard } from '../hooks/useRoleGuard';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
+// Card dimensions - defined outside component for consistency
+const DRIVE_CARD_WIDTH = SCREEN_WIDTH * 0.68;
+const DRIVE_CARD_HEIGHT = verticalScale(390);
+
+const PERK_CARD_WIDTH = SCREEN_WIDTH * 0.75;
+const PERK_CARD_HEIGHT = verticalScale(380);
 
 export default function CustomerHome() {
   const navigation = useNavigation();
   const [dealershipInput, setDealershipInput] = useState('');
   const [selectedPerks, setSelectedPerks] = useState([]);
   const [selectedPromotions, setSelectedPromotions] = useState([]);
-  const [isLoadingData, setIsLoadingData] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   
   const { isConnected, isInternetReachable } = useNetwork();
+  const { isAuthorized, isLoading } = useRoleGuard('customer');
 
   const homeIcon = require('../../assets/icons/home2x.png');
   const searchIcon = require('../../assets/icons/search2x.png');
@@ -35,7 +45,7 @@ export default function CustomerHome() {
   const menuIcon = require('../../assets/icons/menu2x.png');
   const userIcon = require('../../assets/icons/user2x.png');
 
-  const recentTestDrives = [
+  const recentTestDrives = useMemo(() => [
     {
       id: 1,
       car: '2024 Tesla Model S',
@@ -66,9 +76,9 @@ export default function CustomerHome() {
       status: 'completed',
       image: require('../../assets/cC.jpg')
     },
-  ];
+  ], []);
 
-  const perks = [
+  const perks = useMemo(() => [
     { id: 1, title: 'Vehicle Performance Audit', description: 'Comprehensive 47-Point Diagnostic Report detailing mechanical and structural integrity.', price: '$25', icon: '🛡️' },
     { id: 2, title: 'OBD Scan', description: 'Diagnostic reading & health report', price: '$15', icon: '🔧' },
     { id: 3, title: 'Extended Drive', description: 'Up to 3 hours test drive time', price: '$40', icon: '⏱️' },
@@ -76,61 +86,42 @@ export default function CustomerHome() {
     { id: 5, title: 'Premium Wash', description: 'Car wash before pickup', price: '$20', icon: '💧' },
     { id: 6, title: 'Night Drive', description: 'Extended hours test drive', price: '$30', icon: '🌙' },
     { id: 7, title: 'Insurance Check', description: 'Verify insurance coverage', price: '$10', icon: '📋' }
-  ];
+  ], []);
 
-  const promotions = [
+  const promotions = useMemo(() => [
     { id: 1, label: 'EXCLUSIVE REFERRAL PROGRAM', title: 'Refer a Friend', subtitle: 'Earn a $10 credit for every successful referral who completes their first service.', icon: '👥', buttonText: 'SHARE LINK', code: null },
     { id: 2, label: 'WELCOME BONUS OFFER', title: 'First 3 Drives', subtitle: 'Use code WELCOME20 to receive an exclusive 20% discount on your initial three service drives.', icon: '🔑', buttonText: 'COPY CODE', code: 'WELCOME20' }
-  ];
+  ], []);
 
-  useEffect(() => {
-    const loadSavedSelections = async () => {
-      try {
-        setIsLoadingData(true);
-        const savedPerks = await loadData('selectedPerks', []);
-        const savedPromos = await loadData('selectedPromotions', []);
-        
-        if (savedPerks.length > 0) setSelectedPerks(savedPerks);
-        if (savedPromos.length > 0) setSelectedPromotions(savedPromos);
-      } catch (error) {
-        console.error('Error loading saved selections:', error);
-      } finally {
-        setIsLoadingData(false);
-      }
-    };
-    
-    loadSavedSelections();
-  }, []);
+  const sections = useMemo(() => [
+    { type: 'header', id: 'header' },
+    { type: 'search', id: 'search' },
+    { type: 'recentDrivesTitle', id: 'recentDrivesTitle' },
+    { type: 'recentDrives', id: 'recentDrives' },
+    { type: 'perksTitle', id: 'perksTitle' },
+    { type: 'perks', id: 'perks' },
+    { type: 'promotionsTitle', id: 'promotionsTitle' },
+    ...promotions.map(promo => ({ type: 'promotion', id: `promo-${promo.id}`, data: promo })),
+    ...(selectedPerks.length > 0 ? [{ type: 'bookNow', id: 'bookNow' }] : []),
+  ], [promotions, selectedPerks.length]);
 
-  useEffect(() => {
-    if (!isLoadingData && selectedPerks.length > 0) {
-      saveData('selectedPerks', selectedPerks);
-    }
-  }, [selectedPerks, isLoadingData]);
-
-  useEffect(() => {
-    if (!isLoadingData && selectedPromotions.length > 0) {
-      saveData('selectedPromotions', selectedPromotions);
-    }
-  }, [selectedPromotions, isLoadingData]);
-
-  const togglePerkSelection = (perkId) => {
+  const togglePerkSelection = useCallback((perkId) => {
     setSelectedPerks(prevPerks => 
       prevPerks.includes(perkId)
         ? prevPerks.filter(id => id !== perkId)
         : [...prevPerks, perkId]
     );
-  };
+  }, []);
 
-  const togglePromotionSelection = (promoId) => {
+  const togglePromotionSelection = useCallback((promoId) => {
     setSelectedPromotions(prevPromos =>
       prevPromos.includes(promoId)
         ? prevPromos.filter(id => id !== promoId)
         : [...prevPromos, promoId]
     );
-  };
+  }, []);
 
-  const handlePromotionAction = (promo) => {
+  const handlePromotionAction = useCallback((promo) => {
     if (promo.code) {
       Alert.alert('Code Copied', `${promo.code} has been copied to your clipboard!`);
     } else {
@@ -140,220 +131,386 @@ export default function CustomerHome() {
       }
       Alert.alert('Share', 'Referral link sharing feature coming soon!');
     }
-  };
+  }, [isConnected, isInternetReachable]);
 
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     await new Promise(resolve => setTimeout(resolve, 1500));
     setRefreshing(false);
-  };
+  }, []);
 
-  const handleOpenProfile = () => {
+  const handleOpenProfile = useCallback(() => {
     navigation.navigate('CustomerProfile');
-  };
+  }, [navigation]);
 
-  const renderSkeletonCard = (index) => (
-    <View key={`skeleton-${index}`} style={styles.driveCard}>
-      <View style={[styles.carImageContainer, styles.skeletonBox]} />
+  const handleBookNow = useCallback(() => {
+    if (selectedPerks.length === 0) {
+      Alert.alert('No Services Selected', 'Please select at least one service to continue.');
+      return;
+    }
+
+    const selectedPerkItems = perks.filter(p => selectedPerks.includes(p.id));
+    const total = selectedPerkItems.reduce((sum, perk) => {
+      return sum + parseFloat(perk.price.replace('$', ''));
+    }, 0);
+
+    Alert.alert(
+      'Confirm Booking',
+      `Total: $${total.toFixed(2)}\n\nSelected services:\n${selectedPerkItems.map(p => `• ${p.title}`).join('\n')}`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Book Now',
+          onPress: () => {
+            Alert.alert('Success', 'Booking feature coming soon!');
+            setSelectedPerks([]);
+            setSelectedPromotions([]);
+          }
+        }
+      ]
+    );
+  }, [selectedPerks, perks]);
+
+  const renderDriveCard = useCallback(({ item }) => (
+    <View style={styles.driveCard}>
+      <View style={styles.carImageContainer}>
+        <Image 
+          source={item.image} 
+          style={styles.carImage}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          transition={200}
+        />
+        <View style={styles.statusBadge}>
+          <Text style={styles.statusText}>{item.status}</Text>
+        </View>
+      </View>
       <View style={styles.cardContent}>
-        <View style={[styles.skeletonText, { width: '80%', marginBottom: 8 }]} />
-        <View style={[styles.skeletonText, { width: '60%', marginBottom: 4 }]} />
-        <View style={[styles.skeletonText, { width: '70%', marginBottom: 4 }]} />
-        <View style={[styles.skeletonText, { width: '50%', marginBottom: 4 }]} />
-        <View style={[styles.skeletonText, { width: '40%', marginBottom: 12 }]} />
-        <View style={[styles.skeletonButton, { marginTop: 8 }]} />
+        <Text style={styles.cardTitle}>{item.car}</Text>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoIcon}>📍</Text>
+          <Text style={styles.infoText}>{item.dealership}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoIcon}>🏙️</Text>
+          <Text style={styles.infoText}>{item.address}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoIcon}>📅</Text>
+          <Text style={styles.infoText}>{item.date}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoIcon}>⭐</Text>
+          <Text style={styles.infoText}>{item.rating}</Text>
+        </View>
+        <TouchableOpacity style={styles.viewDetailsButton} activeOpacity={0.6}>
+          <Text style={styles.viewDetailsText}>View Details</Text>
+        </TouchableOpacity>
       </View>
     </View>
-  );
+  ), []);
+
+  const renderPerkCard = useCallback(({ item }) => {
+    const isSelected = selectedPerks.includes(item.id);
+    return (
+      <TouchableOpacity 
+        style={[styles.perkCard, isSelected && styles.perkCardSelected]} 
+        activeOpacity={0.8} 
+        onPress={() => togglePerkSelection(item.id)}
+      >
+        <View style={[styles.perkIconContainer, isSelected && styles.perkIconContainerSelected]}>
+          <Text style={styles.perkIconEmoji}>{item.icon}</Text>
+        </View>
+        <View style={styles.perkContent}>
+          <Text style={styles.perkTitle}>{item.title}</Text>
+          <Text style={styles.perkDescription}>{item.description}</Text>
+          <View style={styles.perkPriceSection}>
+            <View style={styles.perkPriceContainer}>
+              <Text style={styles.perkCostLabel}>Upgrade Cost</Text>
+              <Text style={styles.perkPrice}>
+                {item.price} <Text style={styles.perkCurrency}>USD</Text>
+              </Text>
+            </View>
+            <View style={[styles.perkSelectButton, isSelected && styles.perkSelectButtonActivated]}>
+              <Text style={[styles.perkSelectText, isSelected && styles.perkSelectTextActivated]}>
+                {isSelected ? 'SELECTED' : 'SELECT'}
+              </Text>
+            </View>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  }, [selectedPerks, togglePerkSelection]);
+
+  const renderItem = useCallback(({ item }) => {
+    switch (item.type) {
+      case 'header':
+        return (
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>Test Drive the Future,</Text>
+            <Text style={styles.headerTitle}>From Anywhere.</Text>
+            <Text style={styles.headerSubtitle}>Book cars to test drive without leaving home — effortless and on your terms.</Text>
+          </View>
+        );
+
+      case 'search':
+        return (
+          <View style={styles.inputContainer}>
+            <View style={styles.inputBox}>
+              <Image 
+                source={searchIcon} 
+                style={styles.searchIconImage}
+                contentFit="contain"
+                cachePolicy="memory-disk"
+              />
+              <TextInput 
+                style={styles.textInput} 
+                placeholder="Search dealerships" 
+                placeholderTextColor="#AAAAAA" 
+                value={dealershipInput} 
+                onChangeText={setDealershipInput} 
+              />
+            </View>
+          </View>
+        );
+
+      case 'recentDrivesTitle':
+        return (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Recent Test Drives</Text>
+          </View>
+        );
+
+      case 'recentDrives':
+        return (
+          <View style={[styles.horizontalListWrapper, { height: DRIVE_CARD_HEIGHT }]}>
+            <FlashList
+              data={recentTestDrives}
+              renderItem={renderDriveCard}
+              keyExtractor={(item) => item.id.toString()}
+              estimatedItemSize={DRIVE_CARD_WIDTH}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalScrollContent}
+              drawDistance={SCREEN_WIDTH * 2}
+              estimatedListSize={{ 
+                width: SCREEN_WIDTH, 
+                height: DRIVE_CARD_HEIGHT 
+              }}
+              overrideItemLayout={(layout, item, index) => {
+                layout.size = DRIVE_CARD_WIDTH + spacing.md;
+                layout.offset = index * (DRIVE_CARD_WIDTH + spacing.md) + spacing.lg;
+              }}
+            />
+          </View>
+        );
+
+      case 'perksTitle':
+        return (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Enhance Your Experience</Text>
+          </View>
+        );
+
+      case 'perks':
+        return (
+          <View style={[styles.horizontalListWrapper, { height: PERK_CARD_HEIGHT }]}>
+            <FlashList
+              data={perks}
+              renderItem={renderPerkCard}
+              keyExtractor={(item) => item.id.toString()}
+              estimatedItemSize={PERK_CARD_WIDTH}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalScrollContent}
+              drawDistance={SCREEN_WIDTH * 2}
+              estimatedListSize={{ 
+                width: SCREEN_WIDTH, 
+                height: PERK_CARD_HEIGHT 
+              }}
+              overrideItemLayout={(layout, item, index) => {
+                layout.size = PERK_CARD_WIDTH + spacing.md;
+                layout.offset = index * (PERK_CARD_WIDTH + spacing.md) + spacing.lg;
+              }}
+            />
+          </View>
+        );
+
+      case 'promotionsTitle':
+        return (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Promotions & Rewards</Text>
+          </View>
+        );
+
+      case 'promotion':
+        const promo = item.data;
+        const isSelected = selectedPromotions.includes(promo.id);
+        return (
+          <View style={styles.promotionsContainer}>
+            <TouchableOpacity 
+              style={[styles.promoCard, isSelected && styles.promoCardSelected]} 
+              activeOpacity={0.8} 
+              onPress={() => togglePromotionSelection(promo.id)}
+            >
+              <View style={[styles.promoIconContainer, isSelected && styles.promoIconContainerSelected]}>
+                <Text style={styles.promoIconEmoji}>{promo.icon}</Text>
+              </View>
+              <View style={styles.promoContentContainer}>
+                <Text style={styles.promoLabel}>{promo.label}</Text>
+                <Text style={styles.promoMainTitle}>{promo.title}</Text>
+                <Text style={styles.promoDescription}>{promo.subtitle}</Text>
+                {promo.code && (
+                  <View style={styles.promoCodeContainer}>
+                    <Text style={styles.promoCodeLabel}>CODE :</Text>
+                    <Text style={styles.promoCodeText}>{promo.code}</Text>
+                  </View>
+                )}
+                <TouchableOpacity 
+                  style={styles.promoActionButton} 
+                  activeOpacity={0.7} 
+                  onPress={() => handlePromotionAction(promo)}
+                >
+                  <Text style={styles.promoActionText}>{promo.buttonText}</Text>
+                </TouchableOpacity>
+              </View>
+            </TouchableOpacity>
+          </View>
+        );
+
+      case 'bookNow':
+        return (
+          <View style={styles.bookingSection}>
+            <TouchableOpacity 
+              style={styles.bookNowButton}
+              onPress={handleBookNow}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.bookNowText}>
+                Book Now ({selectedPerks.length} service{selectedPerks.length > 1 ? 's' : ''})
+              </Text>
+            </TouchableOpacity>
+          </View>
+        );
+
+      default:
+        return null;
+    }
+  }, [
+    dealershipInput,
+    recentTestDrives,
+    perks,
+    selectedPerks,
+    selectedPromotions,
+    renderDriveCard,
+    renderPerkCard,
+    togglePromotionSelection,
+    handlePromotionAction,
+    handleBookNow,
+  ]);
+
+  // ✅ ROLE GUARD: Show loading while checking authorization
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+        <StatusBar barStyle="light-content" backgroundColor="#000000" />
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Verifying access...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // ✅ ROLE GUARD: Don't render if not authorized (hook will redirect)
+  if (!isAuthorized) {
+    return null;
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
-      <ScrollView 
-        showsVerticalScrollIndicator={false} 
-        contentContainerStyle={styles.scrollContent}
-        refreshing={refreshing}
+      
+      <FlashList
+        data={sections}
+        renderItem={renderItem}
+        keyExtractor={(item) => item.id}
+        estimatedItemSize={200}
         onRefresh={handleRefresh}
-      >
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Test Drive the Future,</Text>
-          <Text style={styles.headerTitle}>From Anywhere.</Text>
-          <Text style={styles.headerSubtitle}>Book cars to test drive without leaving home — effortless and on your terms.</Text>
-        </View>
-
-        <View style={styles.inputContainer}>
-          <View style={styles.inputBox}>
-            <Image source={searchIcon} style={styles.searchIconImage} />
-            <TextInput 
-              style={styles.textInput} 
-              placeholder="Search dealerships" 
-              placeholderTextColor="#AAAAAA" 
-              value={dealershipInput} 
-              onChangeText={setDealershipInput} 
-            />
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Recent Test Drives</Text>
-          {isLoadingData ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScrollContent}>
-              {[0, 1, 2].map(renderSkeletonCard)}
-            </ScrollView>
-          ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScrollContent}>
-              {recentTestDrives.map((drive) => (
-                <View key={drive.id} style={styles.driveCard}>
-                  <View style={styles.carImageContainer}>
-                    <Image source={drive.image} style={styles.carImage} resizeMode="cover" />
-                    <View style={styles.statusBadge}>
-                      <Text style={styles.statusText}>{drive.status}</Text>
-                    </View>
-                  </View>
-                  <View style={styles.cardContent}>
-                    <Text style={styles.cardTitle}>{drive.car}</Text>
-                    <View style={styles.infoRow}>
-                      <Text style={styles.infoIcon}>📍</Text>
-                      <Text style={styles.infoText}>{drive.dealership}</Text>
-                    </View>
-                    <View style={styles.infoRow}>
-                      <Text style={styles.infoIcon}>🏙️</Text>
-                      <Text style={styles.infoText}>{drive.address}</Text>
-                    </View>
-                    <View style={styles.infoRow}>
-                      <Text style={styles.infoIcon}>📅</Text>
-                      <Text style={styles.infoText}>{drive.date}</Text>
-                    </View>
-                    <View style={styles.infoRow}>
-                      <Text style={styles.infoIcon}>⭐</Text>
-                      <Text style={styles.infoText}>{drive.rating}</Text>
-                    </View>
-                    <TouchableOpacity style={styles.viewDetailsButton} activeOpacity={0.6}>
-                      <Text style={styles.viewDetailsText}>View Details</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              ))}
-            </ScrollView>
-          )}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Enhance Your Experience</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScrollContent}>
-            {perks.map((perk) => {
-              const isSelected = selectedPerks.includes(perk.id);
-              return (
-                <TouchableOpacity 
-                  key={perk.id} 
-                  style={[styles.perkCard, isSelected && styles.perkCardSelected]} 
-                  activeOpacity={0.8} 
-                  onPress={() => togglePerkSelection(perk.id)}
-                >
-                  <View style={[styles.perkIconContainer, isSelected && styles.perkIconContainerSelected]}>
-                    <Text style={styles.perkIconEmoji}>{perk.icon}</Text>
-                  </View>
-                  <View style={styles.perkContent}>
-                    <Text style={styles.perkTitle}>{perk.title}</Text>
-                    <Text style={styles.perkDescription}>{perk.description}</Text>
-                    <View style={styles.perkPriceSection}>
-                      <View style={styles.perkPriceContainer}>
-                        <Text style={styles.perkCostLabel}>Upgrade Cost</Text>
-                        <Text style={styles.perkPrice}>
-                          {perk.price} <Text style={styles.perkCurrency}>USD</Text>
-                        </Text>
-                      </View>
-                      <View style={[styles.perkSelectButton, isSelected && styles.perkSelectButtonActivated]}>
-                        <Text style={[styles.perkSelectText, isSelected && styles.perkSelectTextActivated]}>
-                          {isSelected ? 'ACTIVATED' : 'SELECT'}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Promotions & Rewards</Text>
-          <View style={styles.promotionsContainer}>
-            {promotions.map((promo) => {
-              const isSelected = selectedPromotions.includes(promo.id);
-              return (
-                <TouchableOpacity 
-                  key={promo.id} 
-                  style={[styles.promoCard, isSelected && styles.promoCardSelected]} 
-                  activeOpacity={0.8} 
-                  onPress={() => togglePromotionSelection(promo.id)}
-                >
-                  <View style={[styles.promoIconContainer, isSelected && styles.promoIconContainerSelected]}>
-                    <Text style={styles.promoIconEmoji}>{promo.icon}</Text>
-                  </View>
-                  <View style={styles.promoContentContainer}>
-                    <Text style={styles.promoLabel}>{promo.label}</Text>
-                    <Text style={styles.promoMainTitle}>{promo.title}</Text>
-                    <Text style={styles.promoDescription}>{promo.subtitle}</Text>
-                    {promo.code && (
-                      <View style={styles.promoCodeContainer}>
-                        <Text style={styles.promoCodeLabel}>CODE :</Text>
-                        <Text style={styles.promoCodeText}>{promo.code}</Text>
-                      </View>
-                    )}
-                    <TouchableOpacity 
-                      style={styles.promoActionButton} 
-                      activeOpacity={0.7} 
-                      onPress={() => handlePromotionAction(promo)}
-                    >
-                      <Text style={styles.promoActionText}>{promo.buttonText}</Text>
-                    </TouchableOpacity>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-      </ScrollView>
+        refreshing={refreshing}
+        contentContainerStyle={styles.flashListContent}
+      />
 
       <View style={styles.bottomNav}>
         <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
-          <Image source={homeIcon} style={styles.navIconImage} />
+          <Image 
+            source={homeIcon} 
+            style={styles.navIconImage}
+            contentFit="contain"
+            cachePolicy="memory"
+          />
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
-          <Image source={clockIcon} style={styles.navIconImage} />
+          <Image 
+            source={clockIcon} 
+            style={styles.navIconImage}
+            contentFit="contain"
+            cachePolicy="memory"
+          />
         </TouchableOpacity>
         <View style={styles.navItem}>
           <View style={styles.fab}>
             <TouchableOpacity style={styles.fabButton} activeOpacity={0.7}>
-              <Image source={addIcon} style={styles.fabIconImage} />
+              <Image 
+                source={addIcon} 
+                style={styles.fabIconImage}
+                contentFit="contain"
+                cachePolicy="memory"
+              />
             </TouchableOpacity>
           </View>
         </View>
         <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
-          <Image source={menuIcon} style={styles.navIconImage} />
+          <Image 
+            source={menuIcon} 
+            style={styles.navIconImage}
+            contentFit="contain"
+            cachePolicy="memory"
+          />
         </TouchableOpacity>
         <TouchableOpacity 
           style={styles.navItem} 
           onPress={handleOpenProfile}
           activeOpacity={0.7}
         >
-          <Image source={userIcon} style={styles.navIconImage} />
+          <Image 
+            source={userIcon} 
+            style={styles.navIconImage}
+            contentFit="contain"
+            cachePolicy="memory"
+          />
         </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
 }
 
-// Styles continue in next part...
-// Add these styles to the end of CustomerHome.js (after the component)
-
 const styles = StyleSheet.create({
   container: { 
     flex: 1,
     backgroundColor: colors.background.primary,
   },
-  scrollContent: { 
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    fontSize: typography.body1,
+    color: colors.text.secondary,
+    marginTop: spacing.md,
+  },
+  flashListContent: {
     paddingBottom: spacing.xl * 2,
   },
   header: { 
@@ -399,38 +556,29 @@ const styles = StyleSheet.create({
     height: '100%' 
   },
   section: { 
-    marginBottom: spacing.xl 
+    marginBottom: spacing.md,
+    marginTop: spacing.lg,
   },
   sectionTitle: { 
     fontSize: typography.h3,
     fontWeight: '600',
     color: colors.text.primary,
     paddingHorizontal: spacing.lg, 
-    marginBottom: spacing.md 
+  },
+  horizontalListWrapper: {
+    marginBottom: spacing.xl,
   },
   horizontalScrollContent: { 
     paddingLeft: spacing.lg, 
-    paddingRight: spacing.sm 
-  },
-  skeletonBox: {
-    backgroundColor: '#2A2A2A',
-  },
-  skeletonText: {
-    height: 14,
-    backgroundColor: '#2A2A2A',
-    borderRadius: 4,
-  },
-  skeletonButton: {
-    height: 36,
-    backgroundColor: '#2A2A2A',
-    borderRadius: 8,
+    paddingRight: spacing.sm,
   },
   driveCard: { 
     backgroundColor: colors.surface.default, 
     borderRadius: scale(12), 
     borderWidth: 1, 
     borderColor: colors.border.default, 
-    width: screen.width * 0.68,
+    width: DRIVE_CARD_WIDTH,
+    height: DRIVE_CARD_HEIGHT - spacing.lg,
     marginRight: spacing.md, 
     overflow: 'hidden' 
   },
@@ -459,7 +607,8 @@ const styles = StyleSheet.create({
     textTransform: 'capitalize' 
   },
   cardContent: { 
-    padding: spacing.md 
+    padding: spacing.md,
+    flex: 1,
   },
   cardTitle: { 
     fontSize: typography.h6, 
@@ -487,7 +636,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(8), 
     paddingVertical: spacing.sm, 
     paddingHorizontal: spacing.md, 
-    marginTop: spacing.md, 
+    marginTop: 'auto',
     alignItems: 'center', 
     borderWidth: 1, 
     borderColor: colors.border.default 
@@ -502,7 +651,8 @@ const styles = StyleSheet.create({
     borderRadius: scale(12), 
     borderWidth: 2, 
     borderColor: '#3A3A3A', 
-    width: screen.width * 0.75,
+    width: PERK_CARD_WIDTH,
+    height: PERK_CARD_HEIGHT - spacing.lg,
     marginRight: spacing.md, 
     padding: spacing.lg 
   },
@@ -542,7 +692,8 @@ const styles = StyleSheet.create({
     fontSize: typography.body2, 
     color: '#AAAAAA', 
     lineHeight: typography.lineHeight(typography.body2), 
-    marginBottom: spacing.lg 
+    marginBottom: spacing.md,
+    flexShrink: 1,
   },
   perkPriceSection: { 
     flexDirection: 'row', 
@@ -550,7 +701,8 @@ const styles = StyleSheet.create({
     alignItems: 'center', 
     borderTopWidth: 1, 
     borderTopColor: '#3A3A3A', 
-    paddingTop: spacing.md 
+    paddingTop: spacing.md,
+    marginTop: 'auto',
   },
   perkPriceContainer: { 
     flex: 1 
@@ -594,14 +746,14 @@ const styles = StyleSheet.create({
     color: '#1A1A1A' 
   },
   promotionsContainer: { 
-    paddingHorizontal: spacing.lg 
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
   },
   promoCard: { 
     backgroundColor: 'transparent', 
     borderRadius: scale(12), 
     borderWidth: 2, 
     borderColor: '#3A3A3A', 
-    marginBottom: spacing.md, 
     padding: spacing.lg, 
     flexDirection: 'row' 
   },
@@ -679,6 +831,23 @@ const styles = StyleSheet.create({
     fontWeight: '700', 
     color: '#1A1A1A', 
     letterSpacing: 1 
+  },
+  bookingSection: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+  },
+  bookNowButton: {
+    backgroundColor: colors.secondary,
+    borderRadius: scale(12),
+    paddingVertical: spacing.lg,
+    alignItems: 'center',
+    ...shadow(6),
+  },
+  bookNowText: {
+    fontSize: typography.h4,
+    fontWeight: '700',
+    color: colors.text.primary,
+    letterSpacing: 0.5,
   },
   bottomNav: { 
     flexDirection: 'row',

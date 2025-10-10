@@ -42,9 +42,15 @@ export default function CustomerProfile() {
     getUser();
   }, []);
 
-  const handleBack = () => {
+  // src/screens/CustomerProfile.js - Update handleBack function
+
+const handleBack = () => {
+  if (navigation.canGoBack()) {
     navigation.goBack();
-  };
+  } else {
+    navigation.navigate('CustomerHome'); // Fallback to home
+  }
+};
 
   const handleViewProfile = () => {
     navigation.navigate('CustomerViewProfile');
@@ -76,13 +82,30 @@ export default function CustomerProfile() {
     );
   };
 
-  const handleNavigation = (screen) => {
-    if (screen === 'Notifications') {
-      navigation.navigate('Notifications');
-    } else {
-      Alert.alert('Coming Soon', `${screen} feature will be available soon!`);
+ // src/screens/CustomerProfile.js - Around line 77
+
+// Update handleNavigation function - around line 77
+const handleNavigation = (screen) => {
+  if (screen === 'Notifications') {
+    navigation.navigate('Notifications');
+  } else if (screen === 'Refer a Friend') {
+    navigation.navigate('ReferFriend');
+  } else if (screen === 'Ride History') {
+    navigation.navigate('RideHistory');
+  } else if (screen === 'Payment') {
+    navigation.navigate('Payment');
+  } else if (screen === 'Settings') {
+    navigation.navigate('Settings');
+  } else if (screen === 'Help') {
+    navigation.navigate('Help');
+  } else if (screen === 'Drive with Alpha') {
+    navigation.navigate('DriveWithAlpha');
+  } else if (screen === 'Donate') {  // ✅ ADD THIS
+    navigation.navigate('Donate');
+  } else if (screen === 'Gift Cards') {
+      navigation.navigate('GiftCards');
     }
-  };
+};
 
   const handleTakePhoto = () => {
     setShowPhotoPicker(false);

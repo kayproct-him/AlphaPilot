@@ -1,4 +1,4 @@
-// src/screens/CustomerViewProfile.js
+// src/screens/CustomerViewProfile.js - FULL CODE with fixed navigation
 import React from 'react';
 import {
   View,
@@ -8,11 +8,21 @@ import {
   StatusBar,
   StyleSheet,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native'; // ✅ ADDED
 import { colors, spacing, typography, scale, screen } from '../utils/metrics';
 
-export default function CustomerViewProfile({ onBack, user }) {
-  const insets = useSafeAreaInsets();
+export default function CustomerViewProfile() { // ✅ REMOVED props
+  const navigation = useNavigation(); // ✅ ADDED
+
+  // ✅ ADDED handleBack function
+  const handleBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('CustomerProfile');
+    }
+  };
 
   const stats = {
     rides: 127,
@@ -32,7 +42,7 @@ export default function CustomerViewProfile({ onBack, user }) {
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
       
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton} activeOpacity={0.7}>
+        <TouchableOpacity onPress={handleBack} style={styles.backButton} activeOpacity={0.7}>
           <Text style={styles.backIcon}>‹</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Profile</Text>

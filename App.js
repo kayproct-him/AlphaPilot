@@ -1,6 +1,6 @@
-// App.js - ALWAYS show splash, then navigate to target
-import React, { useEffect, useState, useRef, Suspense } from 'react';
-import { View, ActivityIndicator, StyleSheet, AppState } from 'react-native';
+// App.js - COMPLETE FILE WITH ROLE VALIDATION
+import React, { useEffect, useState, useRef } from 'react';
+import { View, ActivityIndicator, StyleSheet, AppState, Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -15,12 +15,20 @@ import SplashScreen from './SplashScreen';
 import WelcomeScreen from './WelcomeScreen';
 import GoogleSignIn from './GoogleSignIn';
 
-// Lazy-loaded screens
-const CustomerHome = React.lazy(() => import('./src/screens/CustomerHome'));
-const DriverHome = React.lazy(() => import('./src/screens/DriverHome'));
-const CustomerProfile = React.lazy(() => import('./src/screens/CustomerProfile'));
-const CustomerViewProfile = React.lazy(() => import('./src/screens/CustomerViewProfile'));
-const Notifications = React.lazy(() => import('./src/screens/Notifications'));
+// All screen imports
+import CustomerHome from './src/screens/CustomerHome';
+import DriverHome from './src/screens/DriverHome';
+import CustomerProfile from './src/screens/CustomerProfile';
+import CustomerViewProfile from './src/screens/CustomerViewProfile';
+import Notifications from './src/screens/Notifications';
+import ReferFriend from './src/screens/ReferFriend';
+import RideHistory from './src/screens/RideHistory';
+import Payment from './src/screens/Payment';
+import Settings from './src/screens/Settings';
+import Help from './src/screens/Help';
+import Donate from './src/screens/Donate';
+import DriveWithAlpha from './src/screens/DriveWithAlpha';
+import GiftCards from './src/screens/GiftCards';
 
 const Stack = createNativeStackNavigator();
 
@@ -71,13 +79,13 @@ export default function App() {
           setAuthState(prev => ({
             ...prev,
             user: session.user,
-            role: role || 'customer',
+            role: role || prev.role,
           }));
         } else if (event === 'USER_UPDATED' && session?.user) {
           setAuthState(prev => ({
             ...prev,
             user: session.user,
-            role: role || 'customer',
+            role: role || prev.role,
           }));
         }
       }
@@ -97,11 +105,25 @@ export default function App() {
         console.log('✅ Auto-login: Session found');
         hasHandledInitialSession.current = true;
         
-        const route = results.auth.role === 'driver' ? 'DriverHome' : 'CustomerHome';
+        const role = results.auth.role;
+        
+        // Validate role
+        if (!role || (role !== 'customer' && role !== 'driver')) {
+          console.warn('Invalid or missing role, redirecting to auth');
+          setAuthState({
+            user: null,
+            role: null,
+            isReady: true,
+          });
+          setTargetRoute('Auth');
+          return;
+        }
+        
+        const route = role === 'driver' ? 'DriverHome' : 'CustomerHome';
         
         setAuthState({
           user: results.auth.user,
-          role: results.auth.role || 'customer',
+          role: role,
           isReady: true,
         });
         
@@ -136,7 +158,7 @@ export default function App() {
             setAuthState(prev => ({
               ...prev,
               user: result.session.user,
-              role: result.role || 'customer',
+              role: result.role || prev.role,
             }));
           } else {
             handleSignOut();
@@ -150,12 +172,24 @@ export default function App() {
     console.log('User signed in:', newUser.email, 'Role:', role);
     hasHandledInitialSession.current = true;
     
+    // ✅ Validate role before navigation
+    if (!role || (role !== 'customer' && role !== 'driver')) {
+      console.error('Invalid role detected:', role);
+      Alert.alert(
+        'Setup Required',
+        'Please select your account type (Customer or Driver) to continue.',
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+    
     setAuthState({
       user: newUser,
-      role: role || 'customer',
+      role: role,
       isReady: true,
     });
 
+    // ✅ Route based on role
     const targetScreen = role === 'driver' ? 'DriverHome' : 'CustomerHome';
     
     if (navigationRef.current) {
@@ -184,7 +218,6 @@ export default function App() {
     }
   };
 
-  // Show loading screen until we know where to navigate
   if (!authState.isReady || !targetRoute) {
     return <LoadingScreen />;
   }
@@ -194,83 +227,32 @@ export default function App() {
       <NetworkProvider>
         <SafeAreaProvider>
           <NavigationContainer ref={navigationRef}>
-            <Suspense fallback={<LoadingScreen />}>
-              <Stack.Navigator
-                initialRouteName="Splash"
-                screenOptions={{
-                  headerShown: false,
-                  animation: 'default',
-                  gestureEnabled: true,
-                  contentStyle: { backgroundColor: '#000000' },
-                }}
-              >
-                <Stack.Screen 
-                  name="Splash" 
-                  component={SplashScreen}
-                  initialParams={{ targetRoute }}
-                  options={{
-                    animation: 'none',
-                    gestureEnabled: false,
-                  }}
-                />
-                <Stack.Screen 
-                  name="Welcome" 
-                  component={WelcomeScreen}
-                  options={{
-                    animation: 'fade',
-                    gestureEnabled: false,
-                  }}
-                />
-                <Stack.Screen 
-                  name="Auth" 
-                  component={GoogleSignIn}
-                  options={{
-                    animation: 'slide_from_bottom',
-                    gestureEnabled: false,
-                  }}
-                />
-                <Stack.Screen 
-                  name="CustomerHome" 
-                  component={CustomerHome}
-                  options={{
-                    animation: 'fade',
-                    gestureEnabled: false,
-                  }}
-                />
-                <Stack.Screen 
-                  name="DriverHome" 
-                  component={DriverHome}
-                  options={{
-                    animation: 'fade',
-                    gestureEnabled: false,
-                  }}
-                />
-                <Stack.Screen 
-                  name="CustomerProfile" 
-                  component={CustomerProfile}
-                  options={{
-                    animation: 'slide_from_right',
-                    presentation: 'card',
-                  }}
-                />
-                <Stack.Screen 
-                  name="CustomerViewProfile" 
-                  component={CustomerViewProfile}
-                  options={{
-                    animation: 'slide_from_right',
-                    presentation: 'card',
-                  }}
-                />
-                <Stack.Screen 
-                  name="Notifications" 
-                  component={Notifications}
-                  options={{
-                    animation: 'slide_from_right',
-                    presentation: 'card',
-                  }}
-                />
-              </Stack.Navigator>
-            </Suspense>
+            <Stack.Navigator
+              initialRouteName="Splash"
+              screenOptions={{
+                headerShown: false,
+                animation: 'default',
+                gestureEnabled: true,
+                contentStyle: { backgroundColor: '#000000' },
+              }}
+            >
+              <Stack.Screen name="Splash" component={SplashScreen} initialParams={{ targetRoute }} options={{ animation: 'none', gestureEnabled: false }} />
+              <Stack.Screen name="Welcome" component={WelcomeScreen} options={{ animation: 'fade', gestureEnabled: false }} />
+              <Stack.Screen name="Auth" component={GoogleSignIn} options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+              <Stack.Screen name="CustomerHome" component={CustomerHome} options={{ animation: 'fade', gestureEnabled: false }} />
+              <Stack.Screen name="DriverHome" component={DriverHome} options={{ animation: 'fade', gestureEnabled: false }} />
+              <Stack.Screen name="CustomerProfile" component={CustomerProfile} options={{ animation: 'slide_from_right', presentation: 'card' }} />
+              <Stack.Screen name="CustomerViewProfile" component={CustomerViewProfile} options={{ animation: 'slide_from_right', presentation: 'card' }} />
+              <Stack.Screen name="Notifications" component={Notifications} options={{ animation: 'slide_from_right', presentation: 'card' }} />
+              <Stack.Screen name="ReferFriend" component={ReferFriend} options={{ animation: 'slide_from_right', presentation: 'card' }} />
+              <Stack.Screen name="RideHistory" component={RideHistory} options={{ animation: 'slide_from_right', presentation: 'card' }} />
+              <Stack.Screen name="Payment" component={Payment} options={{ animation: 'slide_from_right', presentation: 'card' }} />
+              <Stack.Screen name="Settings" component={Settings} options={{ animation: 'slide_from_right', presentation: 'card' }} />
+              <Stack.Screen name="Help" component={Help} options={{ animation: 'slide_from_right', presentation: 'card' }} />
+              <Stack.Screen name="DriveWithAlpha" component={DriveWithAlpha} options={{ animation: 'slide_from_right', presentation: 'card' }} />
+              <Stack.Screen name="Donate" component={Donate} options={{ animation: 'slide_from_right', presentation: 'card' }} />
+              <Stack.Screen name="GiftCards" component={GiftCards} options={{ animation: 'slide_from_right', presentation: 'card' }} />
+            </Stack.Navigator>
           </NavigationContainer>
         </SafeAreaProvider>
       </NetworkProvider>

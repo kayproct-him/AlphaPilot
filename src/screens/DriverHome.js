@@ -1,13 +1,82 @@
-// src/screens/DriverHome.js
-import React from 'react';
-import { View, Text, TouchableOpacity, StatusBar, SafeAreaView, StyleSheet } from 'react-native';
+// src/screens/DriverHome.js - PRODUCTION READY
+import React, { useState, useEffect } from 'react';
+import { 
+  View, 
+  Text, 
+  TouchableOpacity, 
+  StatusBar, 
+  ActivityIndicator,
+  Alert,
+  StyleSheet 
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { supabase } from '../../supabaseConfig';
 import { colors, spacing, typography, scale, shadow } from '../utils/metrics';
+import { useRoleGuard } from '../hooks/useRoleGuard';
 
 export default function DriverHome() {
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
+  const navigation = useNavigation();
+  const { isAuthorized, isLoading } = useRoleGuard('driver');
+  const [driverData, setDriverData] = useState(null);
+
+  useEffect(() => {
+    if (isAuthorized) {
+      fetchDriverData();
+    }
+  }, [isAuthorized]);
+
+  const fetchDriverData = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) return;
+
+      // Fetch driver-specific data
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', user.id)
+        .eq('role', 'driver') // ✅ Ensures only driver data is fetched
+        .single();
+
+      if (error) throw error;
+      setDriverData(data);
+    } catch (error) {
+      console.error('Error fetching driver data:', error);
+    }
   };
+
+  const handleSignOut = async () => {
+    Alert.alert(
+      'Sign Out',
+      'Are you sure you want to sign out?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Sign Out',
+          style: 'destructive',
+          onPress: async () => {
+            await supabase.auth.signOut();
+          }
+        }
+      ]
+    );
+  };
+
+  // Show loading while checking authorization
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ActivityIndicator size="large" color={colors.secondary} />
+      </SafeAreaView>
+    );
+  }
+
+  // Don't render if not authorized (role guard will handle redirect)
+  if (!isAuthorized) {
+    return null;
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -17,7 +86,9 @@ export default function DriverHome() {
         <View style={styles.textContainer}>
           <Text style={styles.mainTitle}>Driver Dashboard</Text>
           <Text style={styles.subtitle}>Alpha Pilot Driver</Text>
-          <Text style={styles.description}>Start earning with test drives</Text>
+          <Text style={styles.description}>
+            {driverData?.name ? `Welcome, ${driverData.name}!` : 'Start earning with test drives'}
+          </Text>
         </View>
         
         <View style={styles.featuresContainer}>
@@ -31,6 +102,12 @@ export default function DriverHome() {
             <Text style={styles.featureIcon}>💰</Text>
             <Text style={styles.featureTitle}>Earnings</Text>
             <Text style={styles.featureSubtitle}>Track your income</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.featureCard} activeOpacity={0.7}>
+            <Text style={styles.featureIcon}>📊</Text>
+            <Text style={styles.featureTitle}>My Stats</Text>
+            <Text style={styles.featureSubtitle}>View performance metrics</Text>
           </TouchableOpacity>
         </View>
         
@@ -82,7 +159,6 @@ const styles = StyleSheet.create({
   },
   featuresContainer: {
     flexDirection: 'column',
-    gap: spacing.md,
     marginBottom: spacing.xxl,
     alignItems: 'center',
     width: '100%',
@@ -97,6 +173,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border.default,
     width: '100%',
     maxWidth: scale(300),
+    marginBottom: spacing.md,
     ...shadow(2),
   },
   featureIcon: {

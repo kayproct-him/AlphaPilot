@@ -1,6 +1,7 @@
-// SplashScreen.js - FIXED
+// SplashScreen.js - Updated with expo-image
 import React, { useEffect, useRef } from 'react';
-import { View, Image, StyleSheet, Animated, Dimensions, Easing } from 'react-native';
+import { View, StyleSheet, Animated, Dimensions, Easing } from 'react-native';
+import { Image } from 'expo-image'; // CHANGED: Using expo-image
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 const { width, height } = Dimensions.get('window');
@@ -12,7 +13,7 @@ export default function SplashScreen() {
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const progressAnim = useRef(new Animated.Value(0)).current;
   
-  const minDisplayTime = 1500; // 1.5 seconds
+  const minDisplayTime = 1500;
 
   useEffect(() => {
     // Logo entrance animation
@@ -105,7 +106,9 @@ export default function SplashScreen() {
           <Image
             source={require('./assets/FullLogo.png')}
             style={styles.logo}
-            resizeMode="contain"
+            contentFit="contain"
+            cachePolicy="memory"
+            priority="high"
           />
         </Animated.View>
         

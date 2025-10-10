@@ -1,4 +1,4 @@
-// GoogleSignIn.js
+// GoogleSignIn.js - PRODUCTION READY WITH ALL FIXES
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -51,9 +51,10 @@ export default function GoogleSignIn() {
       await GoogleSignin.configure({
         webClientId: webClientId,
         offlineAccess: true,
+        forceCodeForRefreshToken: true,
       });
 
-      console.log('Google Sign-In configured successfully');
+      console.log('✅ Google Sign-In configured successfully');
     } catch (error) {
       console.error('Google Sign-In configuration failed:', error);
       Alert.alert('Error', 'Failed to initialize Google Sign-In');
@@ -68,6 +69,7 @@ export default function GoogleSignIn() {
     }
   };
 
+  // ✅ PRODUCTION-READY signInWithGoogle with all fixes
   const signInWithGoogle = async () => {
     if (!isConnected || isInternetReachable === false) {
       Alert.alert(
@@ -81,8 +83,18 @@ export default function GoogleSignIn() {
     setIsLoading(true);
 
     try {
+      // ✅ Sign out from Google first to allow account selection
+      try {
+        await GoogleSignin.signOut();
+        console.log('✅ Signed out from Google to allow account picker');
+      } catch (signOutError) {
+        console.log('ℹ No previous Google session to sign out from');
+      }
+
       await GoogleSignin.hasPlayServices();
       
+      // ✅ Sign in with account picker
+      console.log('🔐 Opening Google account picker...');
       const userInfo = await GoogleSignin.signIn();
       const idToken = userInfo?.data?.idToken || userInfo?.idToken;
       
@@ -90,42 +102,138 @@ export default function GoogleSignIn() {
         throw new Error('No ID token received from Google. Please try again.');
       }
 
+      console.log('✅ Google sign-in successful, authenticating with Supabase...');
+
+      // ✅ Authenticate with Supabase
       const authResult = await authService.signInWithGoogle(idToken);
 
       if (!authResult.success) {
         throw new Error(authResult.error || 'Failed to authenticate');
       }
 
-      const { error: updateError } = await supabase
-        .from('users')
-        .update({ role: userType })
-        .eq('id', authResult.user.id);
+      console.log(`✅ Supabase auth successful, setting role to: ${userType}`);
 
-      if (updateError) {
-        console.error('Role update error:', updateError);
-        Alert.alert('Warning', 'Signed in but could not set role. Please try again.');
-      } else {
-        await supabase.auth.updateUser({
-          data: { role: userType }
-        });
+      // ✅ CRITICAL: Set role in database with retry logic
+      let updateAttempts = 0;
+      let updateError = null;
 
-        await authService.refreshSession();
-        console.log('Sign-in complete');
+      while (updateAttempts < 3) {
+        const { error } = await supabase
+          .from('users')
+          .update({ role: userType })
+          .eq('id', authResult.user.id);
+
+        if (!error) {
+          console.log(`✅ Role "${userType}" saved to database (attempt ${updateAttempts + 1})`);
+          updateError = null;
+          break;
+        }
+
+        updateError = error;
+        updateAttempts++;
+        console.log(`⚠️ Role update attempt ${updateAttempts} failed, retrying...`);
+        
+        if (updateAttempts < 3) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
       }
 
+      if (updateError) {
+        console.error('❌ Role update failed after 3 attempts:', updateError);
+        
+        // ✅ Clean up both Google and Supabase sessions
+        try {
+          await GoogleSignin.signOut();
+        } catch (e) {
+          console.log('Google sign-out cleanup failed');
+        }
+        
+        await supabase.auth.signOut();
+        throw new Error('Failed to set user role. Please try again.');
+      }
+
+      // ✅ Update JWT metadata with role
+      const { error: metadataError } = await supabase.auth.updateUser({
+        data: { role: userType }
+      });
+
+      if (metadataError) {
+        console.error('❌ Metadata update error:', metadataError);
+        
+        // ✅ This is critical, so clean up and fail
+        try {
+          await GoogleSignin.signOut();
+        } catch (e) {}
+        
+        await supabase.auth.signOut();
+        throw new Error('Failed to update account metadata. Please try again.');
+      }
+
+      // ✅ Refresh session to get new JWT with role
+      console.log('🔄 Refreshing session with new role...');
+      const refreshResult = await authService.refreshSession();
+      
+      if (!refreshResult.success) {
+        console.error('❌ Session refresh failed');
+        
+        // ✅ Clean up on refresh failure
+        try {
+          await GoogleSignin.signOut();
+        } catch (e) {}
+        
+        await supabase.auth.signOut();
+        throw new Error('Failed to refresh session. Please try again.');
+      }
+
+      // ✅ Verify role was set correctly
+      const { data: userData, error: verifyError } = await supabase
+        .from('users')
+        .select('role')
+        .eq('id', authResult.user.id)
+        .single();
+
+      if (verifyError || userData?.role !== userType) {
+        console.error('❌ Role verification failed');
+        
+        try {
+          await GoogleSignin.signOut();
+        } catch (e) {}
+        
+        await supabase.auth.signOut();
+        throw new Error('Role verification failed. Please try again.');
+      }
+
+      console.log(`✅ Sign-in complete as ${userType} - ${authResult.user.email}`);
+      
+      // ✅ Navigation will happen automatically via App.js auth listener
+
     } catch (error) {
-      console.error('Sign-in error:', error);
+      // ✅ Handle user cancellation silently
+      if (
+        error.code === statusCodes.SIGN_IN_CANCELLED ||
+        error.code === -5 ||
+        error.message?.includes('SIGN_IN_CANCELLED') ||
+        error.message?.includes('cancel') ||
+        error.message?.includes('No ID token')
+      ) {
+        console.log('ℹ User cancelled sign-in flow. Returning to sign-in screen.');
+        setIsLoading(false);
+        return;
+      }
+
+      // ❌ Real system errors
+      console.error('❌ Sign-in error:', error);
       
-      let errorMessage = 'An error occurred. Please try again.';
+      let errorMessage = 'Sign-in failed. Please check your connection and try again.';
       
-      if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-        errorMessage = 'Sign-in was cancelled';
-      } else if (error.code === statusCodes.IN_PROGRESS) {
-        errorMessage = 'Sign-in already in progress';
+      if (error.code === statusCodes.IN_PROGRESS) {
+        errorMessage = 'Sign-in already in progress. Please wait.';
       } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-        errorMessage = 'Google Play Services not available. Please update it.';
-      } else if (error.message) {
-        errorMessage = error.message;
+        errorMessage = 'Google Play Services not available. Please update it from the Play Store.';
+      } else if (error.message?.includes('network') || error.message?.includes('Network')) {
+        errorMessage = 'Network error. Please check your connection and try again.';
+      } else if (error.message?.includes('role') || error.message?.includes('metadata') || error.message?.includes('verification')) {
+        errorMessage = 'Failed to configure account. Please try again.';
       }
 
       Alert.alert('Sign In Failed', errorMessage, [{ text: 'OK' }]);
@@ -428,37 +536,38 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderWidth: 3,
     borderColor: colors.border.default,
-    minHeight: scale(48),
-  },
-  gmailIcon: {
-    width: scale(24),
-    height: scale(24),
-    marginRight: spacing.sm,
-  },
-  dividerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.xl,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.border.default,
-  },
-  dividerText: {
-    color: colors.text.secondary,
-    paddingHorizontal: spacing.md,
-    fontSize: typography.body2,
-  },
-  footerLink: {
-    alignItems: 'center',
-    marginTop: 'auto',
-    marginBottom: spacing.xl,
-    minHeight: scale(44),
-    justifyContent: 'center',
-  },
-  footerLinkText: {
-    fontSize: typography.body2,
-    fontWeight: '500',
-  },
+    minHeight:
+    scale(48),
+},
+gmailIcon: {
+width: scale(24),
+height: scale(24),
+marginRight: spacing.sm,
+},
+dividerContainer: {
+flexDirection: 'row',
+alignItems: 'center',
+marginBottom: spacing.xl,
+},
+dividerLine: {
+flex: 1,
+height: 1,
+backgroundColor: colors.border.default,
+},
+dividerText: {
+color: colors.text.secondary,
+paddingHorizontal: spacing.md,
+fontSize: typography.body2,
+},
+footerLink: {
+alignItems: 'center',
+marginTop: 'auto',
+marginBottom: spacing.xl,
+minHeight: scale(44),
+justifyContent: 'center',
+},
+footerLinkText: {
+fontSize: typography.body2,
+fontWeight: '500',
+},
 });

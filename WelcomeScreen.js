@@ -1,6 +1,7 @@
-// WelcomeScreen.js
+// WelcomeScreen.js - Updated with expo-image
 import React from 'react';
-import { View, Text, TouchableOpacity, ImageBackground, StatusBar, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StatusBar, StyleSheet } from 'react-native';
+import { Image } from 'expo-image'; // CHANGED: Using expo-image
 import { useNavigation } from '@react-navigation/native';
 import { colors, spacing, typography, scale, verticalScale, shadow, screen } from './src/utils/metrics';
 
@@ -14,10 +15,12 @@ export default function WelcomeScreen() {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      <ImageBackground
+      <Image
         source={require('./assets/Welcome.png')}
         style={styles.backgroundImage}
-        resizeMode="cover"
+        contentFit="cover"
+        cachePolicy="memory-disk"
+        priority="high"
       >
         <View style={styles.overlay}>
           <View style={styles.contentContainer}>
@@ -35,7 +38,7 @@ export default function WelcomeScreen() {
             </TouchableOpacity>
           </View>
         </View>
-      </ImageBackground>
+      </Image>
     </View>
   );
 }
