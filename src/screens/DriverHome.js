@@ -1,4 +1,4 @@
-// src/screens/DriverHome.js - PRODUCTION READY
+// src/screens/DriverHome.js - SIMPLIFIED: App.js handles role validation
 import React, { useState, useEffect } from 'react';
 import { 
   View, 
@@ -12,38 +12,45 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { supabase } from '../../supabaseConfig';
+import authService from '../services/AuthService';
 import { colors, spacing, typography, scale, shadow } from '../utils/metrics';
-import { useRoleGuard } from '../hooks/useRoleGuard';
 
 export default function DriverHome() {
   const navigation = useNavigation();
-  const { isAuthorized, isLoading } = useRoleGuard('driver');
   const [driverData, setDriverData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (isAuthorized) {
-      fetchDriverData();
-    }
-  }, [isAuthorized]);
+    fetchDriverData();
+  }, []);
 
   const fetchDriverData = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       
-      if (!user) return;
+      if (!user) {
+        console.warn('No user found in DriverHome');
+        setIsLoading(false);
+        return;
+      }
 
       // Fetch driver-specific data
       const { data, error } = await supabase
         .from('users')
         .select('*')
         .eq('id', user.id)
-        .eq('role', 'driver') // ✅ Ensures only driver data is fetched
         .single();
 
-      if (error) throw error;
-      setDriverData(data);
+      if (error) {
+        console.error('Error fetching driver data:', error);
+      } else {
+        setDriverData(data);
+        console.log('Driver data loaded:', data?.email);
+      }
     } catch (error) {
-      console.error('Error fetching driver data:', error);
+      console.error('Error in fetchDriverData:', error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -57,25 +64,23 @@ export default function DriverHome() {
           text: 'Sign Out',
           style: 'destructive',
           onPress: async () => {
-            await supabase.auth.signOut();
+            await authService.signOut();
           }
         }
       ]
     );
   };
 
-  // Show loading while checking authorization
   if (isLoading) {
     return (
       <SafeAreaView style={styles.container}>
-        <ActivityIndicator size="large" color={colors.secondary} />
+        <StatusBar barStyle="light-content" backgroundColor={colors.background.primary} />
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.secondary} />
+          <Text style={styles.loadingText}>Loading dashboard...</Text>
+        </View>
       </SafeAreaView>
     );
-  }
-
-  // Don't render if not authorized (role guard will handle redirect)
-  if (!isAuthorized) {
-    return null;
   }
 
   return (
@@ -87,7 +92,7 @@ export default function DriverHome() {
           <Text style={styles.mainTitle}>Driver Dashboard</Text>
           <Text style={styles.subtitle}>Alpha Pilot Driver</Text>
           <Text style={styles.description}>
-            {driverData?.name ? `Welcome, ${driverData.name}!` : 'Start earning with test drives'}
+            {driverData?.email ? `Welcome, ${driverData.email}!` : 'Start earning with test drives'}
           </Text>
         </View>
         
@@ -127,7 +132,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background.primary,
+  },
+  loadingContainer: {
+    flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    fontSize: typography.body1,
+    color: colors.text.secondary,
+    marginTop: spacing.md,
   },
   content: {
     alignItems: 'center',

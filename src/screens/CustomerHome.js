@@ -874,21 +874,23 @@ const styles = StyleSheet.create({
   fab: { 
     width: scale(56),
     height: scale(56),
-    borderRadius: scale(28),
+    position: 'relative',
+    marginTop: -scale(28), // Elevate above nav bar
+  },
+  fabButton: {
+    width: '100%',
+    height: '100%',
     backgroundColor: colors.secondary,
+    borderRadius: scale(28),
     alignItems: 'center',
     justifyContent: 'center',
-    ...shadow(6),
-  },
-  fabButton: { 
-    width: '100%', 
-    height: '100%', 
-    alignItems: 'center', 
-    justifyContent: 'center', 
-    borderRadius: scale(28) 
+    ...shadow(8),
+    borderWidth: 3,
+    borderColor: colors.background.primary,
   },
   fabIconImage: { 
     width: scale(28), 
-    height: scale(28) 
+    height: scale(28),
+    tintColor: colors.text.primary,
   },
 });
