@@ -1,13 +1,15 @@
-// src/services/AuthService.js - WITH ROLE VALIDATION & ENHANCED SIGN-OUT
+// src/services/AuthService.js - PRODUCTION READY WITH ROLE CACHING
 import { supabase } from '../../supabaseConfig';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const SESSION_REFRESH_THRESHOLD = 5 * 60 * 1000;
+const SESSION_REFRESH_THRESHOLD = 5 * 60 * 1000; // 5 minutes
 
 class AuthService {
   constructor() {
     console.log('AuthService constructor');
     this.currentSession = null;
     this.refreshTimer = null;
+    this._roleCache = {}; // Role cache to reduce database queries
   }
 
   async initialize() {
@@ -66,6 +68,35 @@ class AuthService {
   }
 
   /**
+   * Get role with caching to reduce database queries
+   * Cache expires after 5 minutes
+   */
+  async getUserRoleWithCache(userId) {
+    // Check if we have a recent cached role (within last 5 minutes)
+    if (this._roleCache[userId]) {
+      const { role, timestamp } = this._roleCache[userId];
+      const age = Date.now() - timestamp;
+      
+      if (age < 5 * 60 * 1000) { // 5 minutes
+        console.log(`📦 Using cached role for ${userId}: ${role}`);
+        return role;
+      }
+    }
+
+    // Fetch from database
+    const role = await this.getUserRole(userId);
+    
+    // Cache the result
+    this._roleCache[userId] = {
+      role,
+      timestamp: Date.now()
+    };
+    
+    console.log(`💾 Cached role for ${userId}: ${role}`);
+    return role;
+  }
+
+  /**
    * Validate user has correct role for current session
    */
   async validateUserRole(expectedRole) {
@@ -81,6 +112,9 @@ class AuthService {
     }
   }
 
+  /**
+   * Sign in with Google ID token
+   */
   async signInWithGoogle(idToken) {
     try {
       const { data, error } = await supabase.auth.signInWithIdToken({
@@ -112,25 +146,30 @@ class AuthService {
     }
   }
 
-  // ✅ UPDATED signOut method
+  /**
+   * Complete sign out - clears Google, Supabase, and local storage
+   */
   async signOut() {
     try {
       if (this.refreshTimer) clearTimeout(this.refreshTimer);
+
+      // ✅ Clear role cache
+      this.clearRoleCache();
 
       // ✅ Sign out from Google FIRST
       try {
         const { GoogleSignin } = require('@react-native-google-signin/google-signin');
         await GoogleSignin.signOut();
-        console.log('Signed out from Google');
+        console.log('✅ Signed out from Google');
       } catch (googleError) {
-        console.log('Google sign-out not needed or already signed out');
+        console.log('ℹ Google sign-out not needed or already signed out');
       }
 
       // ✅ Then sign out from Supabase
       await supabase.auth.signOut();
+      console.log('✅ Signed out from Supabase');
 
       // ✅ Clear user data from AsyncStorage
-      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
       const keysToDelete = [
         'userProfile',
         'savedAddresses',
@@ -148,21 +187,26 @@ class AuthService {
         )
       );
 
+      console.log('✅ Cleared local storage');
+
       this.currentSession = null;
-      console.log('✅ Complete sign-out successful');
+      console.log('✅✅✅ Complete sign-out successful');
       return { success: true };
     } catch (error) {
-      console.error('Sign out error:', error);
-      return { success: false };
+      console.error('❌ Sign out error:', error);
+      return { success: false, error: error.message };
     }
   }
 
+  /**
+   * Get current session with role
+   */
   async getSession() {
     const { data } = await supabase.auth.getSession();
 
     if (data?.session) {
       this.currentSession = data.session;
-      const role = await this.getUserRole(data.session.user.id);
+      const role = await this.getUserRoleWithCache(data.session.user.id);
 
       return {
         session: data.session,
@@ -174,8 +218,11 @@ class AuthService {
     return { session: null, user: null, role: null };
   }
 
+  /**
+   * Refresh session and get updated JWT
+   */
   async refreshSession() {
-    console.log('Refreshing session...');
+    console.log('🔄 Refreshing session...');
     try {
       const { data, error } = await supabase.auth.refreshSession();
 
@@ -187,7 +234,7 @@ class AuthService {
 
         const role = await this.getUserRole(data.session.user.id);
 
-        console.log('Session refreshed successfully');
+        console.log('✅ Session refreshed successfully, role:', role);
         return {
           success: true,
           session: data.session,
@@ -198,7 +245,7 @@ class AuthService {
 
       throw new Error('No session from refresh');
     } catch (error) {
-      console.error('Refresh error:', error);
+      console.error('❌ Refresh error:', error);
       return {
         success: false,
         error: error.message,
@@ -206,36 +253,60 @@ class AuthService {
     }
   }
 
- // src/services/AuthService.js - UPDATE these methods
-
-onAuthStateChange(callback) {
-  try {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        console.log('Auth event:', event);
-        
-        if (session) {
-          this.currentSession = session;
-          this._scheduleRefresh(session);
+  /**
+   * Listen to auth state changes
+   */
+  onAuthStateChange(callback) {
+    try {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange(
+        async (event, session) => {
+          console.log(`🔔 Auth event: ${event}`);
           
-          // ✅ Get role from database (source of truth)
-          const role = await this.getUserRole(session.user.id);
-          console.log(`📋 Role from database: ${role}`);
-          callback(event, session, role);
-        } else {
-          this.currentSession = null;
-          if (this.refreshTimer) clearTimeout(this.refreshTimer);
-          callback(event, session, null);
+          if (session) {
+            this.currentSession = session;
+            this._scheduleRefresh(session);
+            
+            // ✅ Get role from database (source of truth)
+            const role = await this.getUserRole(session.user.id);
+            console.log(`📋 Role from database: ${role}`);
+            callback(event, session, role);
+          } else {
+            this.currentSession = null;
+            if (this.refreshTimer) clearTimeout(this.refreshTimer);
+            callback(event, session, null);
+          }
         }
-      }
-    );
-    return subscription;
-  } catch (error) {
-    console.error('Listener error:', error);
-    return { unsubscribe: () => {} };
+      );
+      return subscription;
+    } catch (error) {
+      console.error('❌ Listener error:', error);
+      return { unsubscribe: () => {} };
+    }
   }
-}
 
+  /**
+   * Clear role cache (call on sign out or role change)
+   */
+  clearRoleCache() {
+    this._roleCache = {};
+    console.log('🗑️ Role cache cleared');
+  }
+
+  /**
+   * Update user role in cache
+   */
+  updateRoleCache(userId, role) {
+    this._roleCache[userId] = {
+      role,
+      timestamp: Date.now()
+    };
+    console.log(`📝 Updated role cache for ${userId}: ${role}`);
+  }
+
+  /**
+   * Schedule automatic session refresh
+   * @private
+   */
   _scheduleRefresh(session) {
     if (this.refreshTimer) clearTimeout(this.refreshTimer);
     if (!session?.expires_at) return;
@@ -245,15 +316,17 @@ onAuthStateChange(callback) {
 
     if (timeUntilRefresh > 0) {
       this.refreshTimer = setTimeout(() => {
-        console.log('Auto-refresh triggered');
+        console.log('⏰ Auto-refresh triggered');
         this.refreshSession();
       }, timeUntilRefresh);
+    } else {
+      console.warn('⚠️ Session already expired or expiring soon');
     }
   }
 }
 
-console.log('Creating authService instance...');
+console.log('🚀 Creating authService instance...');
 const authService = new AuthService();
-console.log('authService created:', typeof authService);
+console.log('✅ authService created:', typeof authService);
 
 export default authService;
